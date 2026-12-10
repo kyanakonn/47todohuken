@@ -426,7 +426,7 @@ function chooseAIStrategy(s,force=false){
  if(s.id===playerFactionId)return;
  const due=gameDay-(s.aiStrategyChangedDay||0)>=180;
  const stress=(s.unrest??25)>65||(s.governmentApproval??50)<32;
- const regimeNow=s.governmentType||"民主制",regimeChanged=!!s.aiStrategyRegime&&s.aiStrategyRegime!==regimeNow;
+ const regimeNow=s.governmentType||"民主制";if(!s.aiStrategyRegime)s.aiStrategyRegime=regimeNow;const regimeChanged=s.aiStrategyRegime!==regimeNow;
  const price=s.priceIndex??100,jobless=s.unemploymentRate??12,recession=s.economicCycle?.type==="bust"||price>=125||jobless>=18||(s.livingStandard??50)<36;
  const urgent=!!s.aiStrategyReview||regimeChanged||recession||stress;
  if(!force&&s.aiStrategy&&!due&&!urgent)return;
@@ -554,7 +554,7 @@ function runCollectiveDiplomacy(){
   if(gameDay-(bloc.lastCollectiveProposalDay||0)<150)continue;
   if(aiDiplomacyProposals.some(p=>p.toId===player.id&&p.action==="collective"&&p.blocId===bloc.id))continue;
   const proposal=collectiveProposalForBloc(bloc,player);if(!proposal)continue;
-  const severity=proposal.kind==="economic"?Math.max(0,(player.unemploymentRate??12)-10)+(player.priceIndex??100>115?8:0):proposal.kind==="stability"?Math.max(0,(player.unrest??25)-35):4;
+  const severity=proposal.kind==="economic"?Math.max(0,(player.unemploymentRate??12)-10)+((player.priceIndex??100)>115?8:0):proposal.kind==="stability"?Math.max(0,(player.unrest??25)-35):4;
   const chance=Math.min(.72,.22+severity*.025);
   if(Math.random()>chance)continue;
   const members=bloc.memberIds.map(factionFor).filter(x=>x&&x.id!==player.id);

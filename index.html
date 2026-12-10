@@ -169,6 +169,24 @@ function triggerReadinessEvent(s){
 function processMoves(){for(let i=activeMoves.length-1;i>=0;i--){const m=activeMoves[i];m.daysLeft--;if(m.daysLeft<=0){const from=factionFor(m.fromFaction)?.regions[m.fromIndex],to=factionFor(m.toFaction)?.regions[m.toIndex];if(from&&to){const ix=from.divisions.findIndex(d=>d.id===m.divisionId);if(ix>=0){const d=from.divisions.splice(ix,1)[0];delete d.moving;to.divisions.push(d);addEvent(d.name+"が"+to.label+"へ到着しました。");}}activeMoves.splice(i,1);}}}
 function advanceDays(days){for(let i=0;i<days;i++){gameDay++;completeProduction();processMoves();if(gameDay%30===0)aiMonthlyDecisions();if(Math.random()<.012){const candidates=states.filter(s=>allFactionUnits(s).length);if(candidates.length)triggerReadinessEvent(candidates[Math.floor(Math.random()*candidates.length)]);}}document.getElementById("dateLabel").textContent=fmtDate();document.getElementById("mapDate").textContent=fmtDate();saveGame();refreshDivisions();renderList();renderDetail();}
 const KANTO=["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"];
+function aiProfile(s){
+ const n=s.originalName;
+ if(n==="東京都")return{style:"首都・外交型",diplomacy:1.55,expansion:.25,economy:1.5,defense:1.1};
+ if(n==="群馬県")return{style:"内陸・拡張型",diplomacy:.65,expansion:1.65,economy:.85,defense:1.15};
+ if(["大阪府","愛知県","神奈川県","福岡県"].includes(n))return{style:"産業・交易型",diplomacy:1.25,expansion:.65,economy:1.45,defense:1.05};
+ if(["北海道","沖縄県","長崎県","島根県","高知県"].includes(n))return{style:"地理的自立型",diplomacy:1.05,expansion:.45,economy:1.0,defense:1.45};
+ if(["京都府","奈良県","滋賀県","兵庫県"].includes(n))return{style:"文化・地域協調型",diplomacy:1.35,expansion:.55,economy:1.1,defense:1.0};
+ if(["青森県","岩手県","秋田県","山形県","福島県","新潟県"].includes(n))return{style:"広域連携型",diplomacy:1.2,expansion:.55,economy:1.05,defense:1.25};
+ if(["静岡県","岐阜県","長野県","山梨県","富山県","石川県","福井県"].includes(n))return{style:"交通結節・調整型",diplomacy:1.2,expansion:.7,economy:1.2,defense:1.05};
+ if(["広島県","岡山県","山口県","鳥取県"].includes(n))return{style:"地域中核型",diplomacy:1.1,expansion:.75,economy:1.15,defense:1.1};
+ if(["徳島県","香川県","愛媛県","高知県"].includes(n))return{style:"四国協調型",diplomacy:1.4,expansion:.45,economy:1.0,defense:1.1};
+ if(["佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県"].includes(n))return{style:"九州連携型",diplomacy:1.2,expansion:.7,economy:1.15,defense:1.15};
+ return{style:"地域均衡型",diplomacy:1,expansion:.8,economy:1,defense:1};
+}
+function playerPolicyInfluence(s){
+ const text=playerPolicies.slice(0,5).map(p=>p.text).join(" ");
+ return{cooperate:/同盟|協調|連携|友好|対話/.test(text),economy:/経済|産業|雇用|観光|交通|教育|研究/.test(text),defense:/防衛|安全|備え|治安/.test(text),pressure:/強硬|対抗|制裁|圧力/.test(text)};
+}
 function aiRelation(a,b){return diplomacy[[a.id,b.id].sort().join("-")]||"neutral";}
 function setAIRelation(a,b,rel){diplomacy[[a.id,b.id].sort().join("-")]=rel;}
 function aiPower(s){return allFactionUnits(s).reduce((n,x)=>n+(x.type==="division"?divisionPower(x.unit):unitPower(x.unit,x.type)),0);}
@@ -211,7 +229,7 @@ function aiDiplomacy(){
  }
  for(const s of states){if(s===tokyo||s===gunma||s===factionFor(playerFactionId))continue;
   const nearby=KANTO.includes(s.originalName),sameRegion=states.some(x=>x!==s&&x.originalName!==s.originalName&&Math.abs(states.indexOf(x)-states.indexOf(s))<=1&&aiRelation(s,x)==="ally");
-  if(nearby&&Math.random()<.08&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
+  if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
  }
 }
 function aiMonthlyDecisions(){
@@ -221,11 +239,11 @@ function aiMonthlyDecisions(){
   const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
   if(!owned.length)continue;
   s.treasury=Math.min(200,s.treasury+Math.max(2,Math.round(owned.reduce((n,r)=>n+r.economy,0)/100)));
-  if(Math.random()<.78)aiBuild(s);
+  const personality=aiProfile(s),influence=playerPolicyInfluence(s);if(Math.random()<Math.min(.95,.55*personality.economy))aiBuild(s);
   // AI chooses cooperation when threatened or weak; expansion only when it judges the balance favorable.
   const candidates=states.filter(t=>t!==s&&t.id!==playerFactionId&&t.regions.some(r=>r.ownerId===t.id));
   const target=candidates.find(t=>Math.abs(states.indexOf(t)-states.indexOf(s))<=2&&aiRelation(s,t)!=="ally");
-  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&Math.random()<.12){
+  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&Math.random()<.08*personality.expansion*(influence.pressure?1.25:1)){
    const tr=target.regions.find(r=>r.ownerId===target.id),sr=owned.find(r=>(r.divisions||[]).length);
    if(tr&&sr&&sr.divisions.length){tr.ownerId=s.id;tr.divisions=[];addEvent(s.name+"が周辺地域との統合を進め、"+tr.label+"の行政権を獲得しました。","world");}
   }

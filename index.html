@@ -224,8 +224,8 @@ function prefectureEconomy(s){
 }
 function economicDiplomacyScore(a,b){
  const x=prefectureEconomy(a),y=prefectureEconomy(b);
- const food=(x.agriculture*y.economy+y.agriculture*x.economy)/200;
- const materials=(x.resources*y.economy+y.resources*x.economy)/200;
+ const food=(x.agriculture*y.economy+y.agriculture*x.economy )/20000;
+ const materials=(x.resources*y.economy+y.resources*x.economy)/20000;
  const industry=(x.economy+y.economy)/200;
  const proximity=Math.max(0,7-Math.abs(states.indexOf(a)-states.indexOf(b)))*1.4;
  return Math.max(0,Math.min(100,food*34+materials*30+industry*12+proximity));

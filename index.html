@@ -203,14 +203,14 @@ let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionI
 let gameDay=0;
 let eventLog=[];
 let activeMoves=[];
-const SAVE_KEY="47todohuken_stage14_v1";
+const SAVE_KEY="47todohuken_stage15_v1";
 let playerPolicies=[];
 let diplomacy={};
 let aiScenario={started:false,gunmaStep:0,lastDecisionMonth:-1};
 let influenceCampaigns=[];
 const LEGACY_SAVE_KEY="47todohuken_stage3_v1";
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,aiScenario,influenceCampaigns,companyProjects}));}catch(e){console.warn("save failed",e);}}
-function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage13_v1")||localStorage.getItem("47todohuken_stage12_v1")||localStorage.getItem("47todohuken_stage9_v1")||localStorage.getItem("47todohuken_stage7_v1")||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.populationMillions=x.populationMillions??s.populationMillions;s.employmentIndex=x.employmentIndex??s.employmentIndex;s.populationGrowth=x.populationGrowth??s.populationGrowth;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;s.governmentType=x.governmentType||"民主制";s.governmentApproval=x.governmentApproval??(x.publicOpinion??50);s.legitimacy=x.legitimacy??55;s.unrest=x.unrest??25;s.electionCountdown=x.electionCountdown??360;s.rulingParty=x.rulingParty||"地域協調党";s.priceIndex=x.priceIndex??100;s.taxRevenue=x.taxRevenue??0;s.unemploymentRate=x.unemploymentRate??Math.max(2,12+(58-(x.employmentIndex??58))*.45);s.livingStandard=x.livingStandard??50;s.economicNewsCooldown=x.economicNewsCooldown??0;s.economicCycle=x.economicCycle&&typeof x.economicCycle==="object"?x.economicCycle:null;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];companyProjects=Array.isArray(v.companyProjects)?v.companyProjects:[];}catch(e){console.warn(e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage14_v1")||localStorage.getItem("47todohuken_stage13_v1")||localStorage.getItem("47todohuken_stage12_v1")||localStorage.getItem("47todohuken_stage9_v1")||localStorage.getItem("47todohuken_stage7_v1")||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.populationMillions=x.populationMillions??s.populationMillions;s.employmentIndex=x.employmentIndex??s.employmentIndex;s.populationGrowth=x.populationGrowth??s.populationGrowth;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;s.governmentType=x.governmentType||"民主制";s.governmentApproval=x.governmentApproval??(x.publicOpinion??50);s.legitimacy=x.legitimacy??55;s.unrest=x.unrest??25;s.electionCountdown=x.electionCountdown??360;s.rulingParty=x.rulingParty||"地域協調党";s.priceIndex=x.priceIndex??100;s.taxRevenue=x.taxRevenue??0;s.unemploymentRate=x.unemploymentRate??Math.max(2,12+(58-(x.employmentIndex??58))*.45);s.livingStandard=x.livingStandard??50;s.economicNewsCooldown=x.economicNewsCooldown??0;s.economicCycle=x.economicCycle&&typeof x.economicCycle==="object"?x.economicCycle:null;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions.map(d=>({...d,morale:Math.max(0,Math.min(100,Number(d.morale??100)))})):[],localUnrest:Math.max(0,Math.min(100,Number(r.localUnrest??x.unrest??25))),resistance:r.resistance&&typeof r.resistance==="object"?{support:Math.max(0,Math.min(100,Number(r.resistance.support)||0)),sponsorId:r.resistance.sponsorId||null,monthsLeft:Math.max(0,Number(r.resistance.monthsLeft)||0)}:{support:0,sponsorId:null,monthsLeft:0},airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];companyProjects=Array.isArray(v.companyProjects)?v.companyProjects:[];}catch(e){console.warn(e);}}
 loadGame();
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
 const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
@@ -511,7 +511,7 @@ function publicMoodEffect(s){
  return{cooperate:/協調|連携|経済協力/.test(a),defensive:/警戒|自立/.test(a),reform:/改革/.test(a)};
 }
 function aiMonthlyDecisions(){
- resolveInfluenceMonth();updateDomesticPolitics();
+ resolveInfluenceMonth();updateDomesticPolitics();processResistanceAndSurrenders();
  const month=Math.floor(gameDay/30);if(month===aiScenario.lastDecisionMonth)return;aiScenario.lastDecisionMonth=month;
  aiConsolidate();aiDiplomacy();
  for(const s of states){if(s.id===playerFactionId)continue;
@@ -525,6 +525,92 @@ function aiMonthlyDecisions(){
   if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&!mood.cooperate&&Math.random()<.08*personality.expansion*regime.expansion*(influence.pressure?1.25:1)){
    const tr=target.regions.find(r=>r.ownerId===target.id),sr=owned.find(r=>(r.divisions||[]).length);
    if(tr&&sr&&sr.divisions.length){tr.ownerId=s.id;tr.divisions=[];addEvent(s.name+"が周辺地域との統合を進め、"+tr.label+"の行政権を獲得しました。","world");}
+  }
+ }
+}
+
+
+function regionIsolationLevel(region){
+ const host=states.find(x=>x.regions.includes(region));if(!host)return 0;
+ const idx=host.regions.indexOf(region),neighbors=[idx-1,idx+1].filter(i=>i>=0&&i<host.regions.length);
+ return neighbors.filter(i=>host.regions[i].ownerId!==region.ownerId).length;
+}
+function persuasionBonus(){
+ const p=(playerPolicies[0]||{}).text||"";
+ return /停戦|自治|住民投票|経済支援|恩赦|和解|説得|降伏勧告|地域の意思/.test(p)?12:0;
+}
+function negotiateSurrender(target){
+ const attacker=states[selected],region=target&&target.region,defender=factionFor(region&&region.ownerId);
+ if(!region||!defender||defender.id===attacker.id){alert("交渉対象の地域を確認してください。");return;}
+ const garrison=region.divisions||[],morale=garrison.length?garrison.reduce((n,d)=>n+(d.morale??100),0)/garrison.length:55;
+ const isolation=regionIsolationLevel(region),unrest=defender.unrest??25,foreign=defender.foreignInfluence??0;
+ const score=25+(100-morale)*.34+unrest*.24+foreign*.16+isolation*9+(100-(defender.legitimacy??55))*.08+persuasionBonus();
+ if(score>=58){
+  region.ownerId=attacker.id;region.divisions=[];region.localUnrest=Math.max(0,(region.localUnrest??25)-12);
+  defender.unrest=Math.min(100,(defender.unrest??25)+5);attacker.governmentApproval=Math.min(100,(attacker.governmentApproval??50)+2);
+  addEvent(defender.name+"の"+region.label+"で降伏交渉が成立し、地域の行政権が"+attacker.name+"へ移りました。","world");
+ }else{
+  region.localUnrest=Math.max(0,(region.localUnrest??25)-3);
+  addEvent(attacker.name+"による"+defender.name+"の"+region.label+"への降伏交渉は不成立。","world");
+ }
+ saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();
+ alert("交渉判定："+(score>=58?"成立":"不成立")+"（交渉評価 "+Math.round(score)+"）。士気・地域の孤立度・国民不満・対外影響・説得方針を反映しました。");
+}
+function contactResistance(sponsorId){
+ const host=states[selected],region=host.regions[selectedRegion],occupier=factionFor(region.ownerId),sponsor=factionFor(sponsorId);
+ if(!occupier||!sponsor||occupier.id===host.id||sponsor.id===occupier.id){alert("占領地域と接触する第三国を選択してください。");return;}
+ const res=region.resistance||{support:0,sponsorId:null,monthsLeft:0};
+ res.support=Math.min(100,(res.support||0)+18+(sponsor.id===playerFactionId?4:0));res.sponsorId=sponsor.id;res.monthsLeft=Math.max(res.monthsLeft||0,12);region.resistance=res;
+ addEvent(sponsor.name+"が"+occupier.name+"の占領下にある"+region.label+"の抵抗勢力と接触。地域の自治・帰属をめぐる緊張が高まりました。","world");
+ saveGame();renderDetail();
+}
+function processResistanceAndSurrenders(){
+ for(const host of states)for(const region of host.regions){
+  const occupier=factionFor(region.ownerId);if(!occupier)continue;
+  region.localUnrest=Math.max(0,Math.min(100,Number(region.localUnrest??occupier.unrest??25)));
+  region.resistance=region.resistance&&typeof region.resistance==="object"?region.resistance:{support:0,sponsorId:null,monthsLeft:0};
+  const res=region.resistance,occupied=region.ownerId!==host.id;
+  if(occupied){
+   const isolation=regionIsolationLevel(region);
+   region.localUnrest=Math.min(100,region.localUnrest+Math.max(0,(occupier.unrest??25)-55)*.018+(occupier.legitimacy<35?.35:0));
+   if(res.support>0&&res.monthsLeft>0){res.monthsLeft--;res.support=Math.min(100,res.support+(region.localUnrest>55?1.8:.5));}
+   if(res.support>=68&&res.sponsorId&&Math.random()<.09&&region.localUnrest>=48){
+    const sponsor=factionFor(res.sponsorId);
+    if(sponsor&&sponsor.id!==occupier.id){
+     region.ownerId=sponsor.id;region.divisions=[];region.localUnrest=Math.max(20,region.localUnrest-18);region.resistance={support:0,sponsorId:null,monthsLeft:0};
+     addEvent(region.label+"で抵抗運動が蜂起へ発展し、"+occupier.name+"の支配が終わりました。"+sponsor.name+"が地域の行政を引き継ぎました。","world");
+     continue;
+    }
+   }
+   for(const d of [...(region.divisions||[])]){
+    d.morale=Math.max(0,Math.min(100,Number(d.morale??100)));
+    d.morale=Math.max(0,d.morale-(isolation*1.6+Math.max(0,(occupier.unrest??25)-55)*.035+(occupier.foreignInfluence??0)*.012));
+    if(d.morale<22&&isolation>=1&&Math.random()<.16){
+     addEvent(occupier.name+"の"+region.label+"に配置された"+d.name+"が降伏し、部隊は解散しました。","world");
+     region.divisions=region.divisions.filter(x=>x.id!==d.id);
+    }
+   }
+   if(region.localUnrest>=82&&res.support<25&&Math.random()<.006){
+    res.support=18;res.monthsLeft=6;res.sponsorId=null;
+    addEvent(occupier.name+"の占領下にある"+region.label+"で、地域の自治を求める抵抗運動が表面化しました。","world");
+   }
+  }else{
+   res.support=Math.max(0,(res.support||0)-2);region.localUnrest=Math.max(0,region.localUnrest-1);
+   if(res.monthsLeft<=0)region.resistance={support:0,sponsorId:null,monthsLeft:0};
+   for(const d of region.divisions||[])d.morale=Math.min(100,Number(d.morale??100)+.6);
+  }
+ }
+ if(Math.random()<.035){
+  const occupied=states.flatMap(h=>h.regions.map((r,i)=>({host:h,region:r,index:i}))).filter(x=>x.region.ownerId!==x.host.id);
+  if(occupied.length){
+   const x=occupied[Math.floor(Math.random()*occupied.length)],occupier=factionFor(x.region.ownerId);
+   const sponsors=states.filter(s=>s.id!==x.region.ownerId&&s.id!==x.host.id&&s.regions.some(r=>r.ownerId===s.id));
+   if(sponsors.length){
+    const sponsor=sponsors.sort((a,b)=>(aiProfile(b).diplomacy+(b.publicOpinion??50)/100)-(aiProfile(a).diplomacy+(a.publicOpinion??50)/100))[0];
+    x.region.resistance=x.region.resistance||{support:0,sponsorId:null,monthsLeft:0};
+    x.region.resistance.support=Math.min(100,x.region.resistance.support+10);x.region.resistance.sponsorId=sponsor.id;x.region.resistance.monthsLeft=Math.max(8,x.region.resistance.monthsLeft||0);
+    addEvent(sponsor.name+"が"+occupier.name+"の占領地域"+x.region.label+"の抵抗勢力と接触しました。","world");
+   }
   }
  }
 }

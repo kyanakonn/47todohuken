@@ -143,6 +143,10 @@ function policyKeywords(text){return [...new Set((text.match(/[一-龠々ぁ-ん
 function submitPolicy(){
  const box=document.getElementById("policyInput"),value=(box?.value||"").trim();if(!value)return;
  const keywords=policyKeywords(value);playerPolicies.unshift({text:value,keywords,day:gameDay});playerPolicies=playerPolicies.slice(0,20);
+ const player=playerFactionId?factionFor(playerFactionId):null;
+ if(player&&/情報リテラシー|透明性|説明責任|教育|対話|報道の自由|社会の信頼/.test(value)){player.foreignInfluence=Math.max(0,(player.foreignInfluence||0)-18);player.publicOpinion=Math.min(100,(player.publicOpinion??50)+8);addEvent(player.name+"で情報リテラシーと社会的信頼を高める政策が進み、外国からの影響に対する耐性が向上しました。","policy");}
+ if(player&&/世論|民意|協調|連携|経済協力/.test(value)){player.publicAgenda="地域協調・経済連携";player.publicOpinion=Math.min(100,(player.publicOpinion??50)+4);}
+ if(player&&/自立|防衛|安全保障|地域の備え/.test(value)){player.publicAgenda="対外警戒・自立強化";player.publicOpinion=Math.min(100,(player.publicOpinion??50)+3);}
  const s=playerFactionId?factionFor(playerFactionId):null;
  addEvent((s?s.name+"が":"プレイヤーが")+"新方針を発表：「"+value+"」","policy");
  if(/同盟|協調|連携|友好/.test(value))addEvent("外交方針を受け、周辺勢力が協調の可能性を検討し始めました。","world");
@@ -228,7 +232,7 @@ function aiDiplomacy(){
  }
  for(const s of states){if(s===tokyo||s===gunma||s===factionFor(playerFactionId))continue;
   const nearby=KANTO.includes(s.originalName),sameRegion=states.some(x=>x!==s&&x.originalName!==s.originalName&&Math.abs(states.indexOf(x)-states.indexOf(s))<=1&&aiRelation(s,x)==="ally");
-  if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
+  if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)*(publicMoodEffect(s).cooperate?1.4:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
  }
 }
 function influencePotential(sender,target){
@@ -279,7 +283,7 @@ function aiMonthlyDecisions(){
   const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
   if(!owned.length)continue;
   s.treasury=Math.min(200,s.treasury+Math.max(2,Math.round(owned.reduce((n,r)=>n+r.economy,0)/100)));
-  const personality=aiProfile(s),influence=playerPolicyInfluence(s),mood=publicMoodEffect(s);if(Math.random()<Math.min(.95,.55*personality.economy))aiBuild(s);
+  const personality=aiProfile(s),influence=playerPolicyInfluence(s),mood=publicMoodEffect(s);if(mood.defensive)s.stability=Math.min(100,s.stability+1);if(mood.reform)s.industry=Math.min(100,s.industry+1);if(Math.random()<Math.min(.95,.55*personality.economy))aiBuild(s);
   // AI chooses cooperation when threatened or weak; expansion only when it judges the balance favorable.
   const candidates=states.filter(t=>t!==s&&t.id!==playerFactionId&&t.regions.some(r=>r.ownerId===t.id));
   const target=candidates.find(t=>Math.abs(states.indexOf(t)-states.indexOf(s))<=2&&aiRelation(s,t)!=="ally");

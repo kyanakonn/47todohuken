@@ -103,10 +103,11 @@ const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,origi
 let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionId=null;
 let gameDay=0;
 let eventLog=[];
-const SAVE_KEY="47todohuken_stage5_v1";
+let activeMoves=[];
+const SAVE_KEY="47todohuken_stage6_v1";
 const LEGACY_SAVE_KEY="47todohuken_stage3_v1";
-function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog}));}catch(e){console.warn("save failed",e);}}
-function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];}catch(e){console.warn(e);}}
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves}));}catch(e){console.warn("save failed",e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];}catch(e){console.warn(e);}}
 loadGame();
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
 const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
@@ -143,9 +144,42 @@ function triggerReadinessEvent(s){
  const x=units[Math.floor(Math.random()*units.length)],field=Math.random()<.5?"experience":(x.type==="division"?"equipment":"quality"),delta=Math.random()<.72?1:-1,before=x.unit[field]||1;modifyUnitLevels(x.unit,field,delta);
  if(x.unit[field]!==before)addEvent(s.name+"："+(x.type==="division"?"師団":x.type==="air"?"航空部隊":"艦艇")+"の"+(field==="experience"?"練度":"品質")+"に関するイベント（"+(delta>0?"向上":"低下")+"）。");
 }
-function advanceDays(days){for(let i=0;i<days;i++){gameDay++;completeProduction();if(Math.random()<.012){const candidates=states.filter(s=>allFactionUnits(s).length);if(candidates.length)triggerReadinessEvent(candidates[Math.floor(Math.random()*candidates.length)]);}}document.getElementById("dateLabel").textContent=fmtDate();document.getElementById("mapDate").textContent=fmtDate();saveGame();renderDetail();}
+function processMoves(){for(let i=activeMoves.length-1;i>=0;i--){const m=activeMoves[i];m.daysLeft--;if(m.daysLeft<=0){const from=factionFor(m.fromFaction)?.regions[m.fromIndex],to=factionFor(m.toFaction)?.regions[m.toIndex];if(from&&to){const ix=from.divisions.findIndex(d=>d.id===m.divisionId);if(ix>=0){const d=from.divisions.splice(ix,1)[0];delete d.moving;to.divisions.push(d);addEvent(d.name+"が"+to.label+"へ到着しました。");}}activeMoves.splice(i,1);}}}
+function advanceDays(days){for(let i=0;i<days;i++){gameDay++;completeProduction();processMoves();if(Math.random()<.012){const candidates=states.filter(s=>allFactionUnits(s).length);if(candidates.length)triggerReadinessEvent(candidates[Math.floor(Math.random()*candidates.length)]);}}document.getElementById("dateLabel").textContent=fmtDate();document.getElementById("mapDate").textContent=fmtDate();saveGame();refreshDivisions();renderDetail();}
 function productionDays(kind,count,quality=1){const batch=kind==="air"?180:730,capacity=kind==="air"?4:2;return Math.ceil(batch*Math.ceil(Math.max(1,count)/capacity)*(1+.12*(Math.max(1,quality)-1)));}
 function startProduction(kind){const r=states[selected].regions[selectedRegion],count=Math.max(1,Math.min(100,Number(document.getElementById("prodCount").value)||1)),quality=Math.max(1,Math.min(5,Number(document.getElementById("prodQuality").value)||1)),name=kind==="air"?"航空機":"艦艇",days=productionDays(kind,count,quality);r.production.push({id:"P"+Date.now().toString(36),kind,name,count,quality,experience:1,totalDays:days,remainingDays:days});saveGame();renderDetail();}
+function regionCenter(pref,index){if(!regionData)return null;const fs=regionData.features.filter(f=>f.properties.prefecture===pref&&f.properties.region_index===index);if(!fs.length)return null;return L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds().getCenter();}
+function moveDivision(toFactionId,toIndex){
+ const fromFaction=states[selected],fromRegion=fromFaction.regions[selectedRegion],toFaction=factionFor(toFactionId),toRegion=toFaction?.regions[toIndex];
+ if(!toRegion||toRegion===fromRegion||toRegion.ownerId!==fromFaction.id){alert("自勢力が支配する別の地域を選択してください。");return;}
+ const choices=fromRegion.divisions.filter(d=>!d.moving);if(!choices.length){alert("移動できる師団がありません。");return;}
+ const names=choices.map((d,i)=>(i+1)+". "+d.name).join("\\n"),n=Number(prompt("移動する師団の番号を入力してください。\\n"+names,"1"));if(!Number.isInteger(n)||n<1||n>choices.length)return;
+ const d=choices[n-1],fromCenter=regionCenter(fromFaction.originalName,selectedRegion),toCenter=regionCenter(toFaction.originalName,toIndex);
+ if(!fromCenter||!toCenter){alert("地域の位置情報を取得できません。");return;}
+ const days=Math.max(1,Math.ceil(fromCenter.distanceTo(toCenter)/180000));
+ d.moving=true;activeMoves.push({divisionId:d.id,fromFaction:fromFaction.id,fromIndex:selectedRegion,toFaction:toFaction.id,toIndex,daysLeft:days,totalDays:days});
+ addEvent(d.name+"が"+toRegion.label+"へ移動を開始（所要 "+days+"日）。");saveGame();refreshDivisions();renderDetail();
+}
+function resolveLandBattle(target,amphibious=false){
+ const own=states[selected].regions[selectedRegion],enemy=target.region;
+ const attackers=(own.divisions||[]).filter(d=>!d.moving),defenders=(enemy.divisions||[]).filter(d=>!d.moving);
+ if(!attackers.length){alert("自地域に戦闘可能な師団がありません。");return;}
+ if(!defenders.length){alert("相手地域に防衛師団がありません。");return;}
+ if(amphibious&&(!coastalRegion(own)||!coastalRegion(enemy))){alert("上陸作戦は双方が沿岸地域の場合のみ実行できます。");return;}
+ const landA=attackers.reduce((n,d)=>n+divisionPower(d),0),landD=defenders.reduce((n,d)=>n+divisionPower(d),0);
+ const airA=(own.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0)*.18,airD=(enemy.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0)*.18;
+ const seaA=amphibious?(own.navalUnits||[]).reduce((n,u)=>n+unitPower(u,"naval"),0)*.24:0;
+ const powerA=landA+airA+seaA,powerD=landD+airD+(enemy.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0)*.18;
+ const win=powerA>=powerD,ratio=powerA/Math.max(1,powerA+powerD);
+ const lossA=Math.max(1,Math.round(attackers.reduce((n,d)=>n+d.personnel,0)*(win?.08:.22)*(1-ratio*.35)));
+ const lossD=Math.max(1,Math.round(defenders.reduce((n,d)=>n+d.personnel,0)*(win?.22:.08)*(ratio*.35+.45)));
+ applyPersonnelLoss(attackers,lossA);applyPersonnelLoss(defenders,lossD);
+ if(win){enemy.divisions=defenders.filter(d=>d.personnel>0);enemy.ownerId=own.ownerId;addEvent(target.faction.name+"の"+enemy.label+"を占領。陸上戦"+(amphibious?"（艦艇支援あり）":"")+"で勝利。");}
+ else addEvent(target.faction.name+"が"+enemy.label+"で防衛に成功。");
+ saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();
+ alert("戦闘結果："+(win?"攻撃側の勝利・地域占領":"防衛側の勝利")+"。攻撃側損耗 約"+lossA+"人／防衛側損耗 約"+lossD+"人。"+(amphibious?"艦艇支援補正を含みます。":""));
+}
+function applyPersonnelLoss(list,loss){let left=loss;for(const d of list){const n=Math.min(Math.max(0,d.personnel-100),left);d.personnel-=n;left-=n;if(left<=0)break;}}
 function runAirBattle(target){const own=states[selected].regions[selectedRegion],enemy=target.region,ours=(own.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0),theirs=(enemy.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0);if(!theirs){alert("相手地域に航空機部隊がありません。");return;}const win=ours>=theirs,ourLoss=Math.min(own.airUnits.reduce((n,u)=>n+u.count,0),Math.max(1,Math.ceil((win?.06:.16)*theirs/Math.max(1,ours+theirs)*10))),theirLoss=Math.min(enemy.airUnits.reduce((n,u)=>n+u.count,0),Math.max(1,Math.ceil((win?.16:.06)*ours/Math.max(1,ours+theirs)*10)));applyLoss(own.airUnits,ourLoss);applyLoss(enemy.airUnits,theirLoss);saveGame();renderDetail();alert("航空戦結果："+(win?"自勢力優勢":"相手勢力優勢")+"。自軍損耗 "+ourLoss+"機／相手損耗 "+theirLoss+"機（抽象計算）。");}
 function runNavalBattle(target,amphibious=false){const own=states[selected].regions[selectedRegion],enemy=target.region;if(!coastalRegion(own)||!coastalRegion(enemy)){alert("海上戦は双方が海に接する地域でのみ実行できます。");return;}const ours=(own.navalUnits||[]).reduce((n,u)=>n+unitPower(u,"naval"),0),theirs=(enemy.navalUnits||[]).reduce((n,u)=>n+unitPower(u,"naval"),0);if(!theirs){alert("相手地域に艦艇部隊がありません。");return;}const win=ours>=theirs,ourLoss=Math.min(own.navalUnits.reduce((n,u)=>n+u.count,0),Math.max(1,Math.ceil((win?.04:.13)*theirs/Math.max(1,ours+theirs)*8))),theirLoss=Math.min(enemy.navalUnits.reduce((n,u)=>n+u.count,0),Math.max(1,Math.ceil((win?.13:.04)*ours/Math.max(1,ours+theirs)*8)));applyLoss(own.navalUnits,ourLoss);applyLoss(enemy.navalUnits,theirLoss);saveGame();renderDetail();alert((amphibious?"上陸作戦支援":"海上戦")+"："+(win?"自勢力優勢":"相手勢力優勢")+"。自軍損耗 "+ourLoss+"隻／相手損耗 "+theirLoss+"隻。"+(amphibious?"艦艇品質・練度による上陸補正を適用。":"")); }
 function applyLoss(list,loss){let left=loss;for(const u of list){const n=Math.min(u.count,left);u.count-=n;left-=n;if(left<=0)break;}for(let i=list.length-1;i>=0;i--)if(list[i].count<=0)list.splice(i,1);}
@@ -158,8 +192,8 @@ function renderFleetSection(r){const air=(r.airUnits||[]).map(u=>'<div class="re
 
 function refreshDivisions(){if(divisionLayer)map.removeLayer(divisionLayer);divisionLayer=L.layerGroup().addTo(map);if(!regionData)return;
  const grouped={};for(const f of regionData.features){const p=f.properties,k=p.prefecture+"|"+p.region_index;(grouped[k]??=[]).push(f);}
- for(const s of states){if(!friendly(s))continue;for(let i=0;i<6;i++){const r=s.regions[i];for(const d of r.divisions||[]){const features=grouped[s.originalName+"|"+i]||[];if(!features.length)continue;const bounds=L.featureGroup(features.map(f=>L.geoJSON(f))).getBounds(),center=bounds.getCenter();
- const icon=L.divIcon({className:"division-marker-wrap",html:'<div class="division-marker"><span>⚑</span><b>'+Math.round(d.personnel).toLocaleString("ja-JP")+'</b></div>',iconSize:[70,48],iconAnchor:[35,24]});
+ for(const s of states){if(!friendly(s))continue;for(let i=0;i<6;i++){const r=s.regions[i];for(const d of r.divisions||[]){const features=grouped[s.originalName+"|"+i]||[];if(!features.length)continue;const bounds=L.featureGroup(features.map(f=>L.geoJSON(f))).getBounds();let center=bounds.getCenter();if(d.moving){const m=activeMoves.find(x=>x.divisionId===d.id),dest=m?regionCenter(factionFor(m.toFaction)?.originalName,m.toIndex):null;if(dest)center=L.latLng((center.lat+dest.lat)/2,(center.lng+dest.lng)/2);}
+ const icon=L.divIcon({className:"division-marker-wrap",html:'<div class="division-marker"><span>'+(d.moving?"↗":"⚑")+'</span><b>'+Math.round(d.personnel).toLocaleString("ja-JP")+(d.moving?"・移動中":"")+'</b></div>',iconSize:[70,48],iconAnchor:[35,24]});
  L.marker(center,{icon,keyboard:true}).addTo(divisionLayer).bindTooltip(s.name+"｜"+d.name+"｜"+d.personnel.toLocaleString("ja-JP")+"人").on("click",()=>{selectPref(s.originalName,false);selectRegion(i,false);openDivision(d.id);});
  }}}
 }
@@ -170,7 +204,7 @@ function renderDetail(){
  const s=states[selected],r=s.regions[selectedRegion],t=total(s),counts=s.regions.map((_,i)=>getLayers(s.originalName,i).length);
  const opts=states.map(x=>'<option value="'+x.id+'" '+(x.id===r.ownerId?'selected':'')+'>'+x.name+'</option>').join("");
  document.getElementById("detailTitle").textContent=s.name+"｜勢力・地域管理";
- const divisions=(r.divisions||[]).map(d=>'<div class="region"><div><b>'+d.name+'</b><small>'+d.personnel.toLocaleString("ja-JP")+'人 ／ 練度Lv.'+d.experience+' ／ 兵器Lv.'+d.equipment+' ／ 戦闘力 '+Math.round(divisionPower(d)).toLocaleString("ja-JP")+'</small></div><button data-div="'+d.id+'">詳細</button></div>').join("");
+ const divisions=(r.divisions||[]).map(d=>'<div class="region"><div><b>'+d.name+(d.moving?'（移動中）':'')+'</b><small>'+d.personnel.toLocaleString("ja-JP")+'人 ／ 練度Lv.'+d.experience+' ／ 兵器Lv.'+d.equipment+' ／ 戦闘力 '+Math.round(divisionPower(d)).toLocaleString("ja-JP")+(d.moving?' ／ 移動中':'')+'</small></div><button data-div="'+d.id+'" '+(d.moving?'disabled':'')+'>詳細</button></div>').join("");
  document.getElementById("detail").innerHTML=
  '<div class="statgrid"><div class="stat"><span class="muted">支配地域</span><b>'+t.regions+'</b></div><div class="stat"><span class="muted">師団数</span><b>'+t.divisions+'</b></div><div class="stat"><span class="muted">兵員合計</span><b>'+t.army.toLocaleString("ja-JP")+'</b></div><div class="stat"><span class="muted">艦艇・航空機</span><b>'+t.navy+' / '+t.air+'</b></div></div>'+
  '<label class="field">勢力名<input id="prefName" value="'+s.name.replace(/"/g,"&quot;")+'"></label><label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"></div></label><label class="field">プレイヤーとの関係<select id="factionRelation"><option value="neutral" '+(s.relation==="neutral"?"selected":"")+'>中立</option><option value="ally" '+(s.relation==="ally"?"selected":"")+'>同盟国</option><option value="subject" '+(s.relation==="subject"?"selected":"")+'>従属国</option></select></label><button id="savePref">勢力設定を保存</button>'+
@@ -178,13 +212,16 @@ function renderDetail(){
  '<div style="border-top:1px solid #cdb88f;margin-top:14px;padding-top:12px"><b>選択地域：'+r.label+'</b><label class="field">地域名<input id="regionName" value="'+r.label.replace(/"/g,"&quot;")+'"></label><label class="field">支配勢力<select id="regionOwner">'+opts+'</select></label>'+
  '<div class="statgrid"><div class="stat"><span class="muted">人口指標</span><b>'+r.population+'</b></div><div class="stat"><span class="muted">経済指標</span><b>'+r.economy+'</b></div><div class="stat"><span class="muted">治安指標</span><b>'+r.stability+'</b></div></div>'+
  '<h3 style="font:700 14px serif">師団配置</h3>'+divisions+'<button id="addDivision">＋ 師団を編成</button><div id="divisionEditor"></div>'+'<div id="fleetSection">'+renderFleetSection(r)+'</div>'+renderPolicySection(s)+
- '<h3 style="font:700 14px serif;margin-top:16px">航空・海上戦</h3><label class="field">対戦相手の地域<select id="battleTarget">'+states.flatMap(x=>x.regions.map((z,j)=>x.id!==s.id&&z.ownerId!==s.id?'<option value="'+x.id+'|'+j+'">'+x.name+'｜'+z.label+'</option>':"")).join("")+'</select></label><button id="airBattle">航空戦を実行</button> <button id="navalBattle">海上戦を実行</button> <button id="landingSupport">上陸作戦補正を確認</button>'+""+'<button id="saveRegion">地域設定を保存</button></div>'+
+ '<h3 style="font:700 14px serif;margin-top:16px">師団移動</h3><label class="field">移動先（自勢力の支配地域）<select id="moveTarget">'+states.flatMap(x=>x.regions.map((z,j)=>z.ownerId===s.id&&z!==r?'<option value="'+x.id+'|'+j+'">'+x.name+'｜'+z.label+'</option>':"")).join("")+'</select></label><button id="moveDivision">選択師団を移動</button><p class="muted">移動中はマップ上に矢印で表示され、時間経過後に到着します。</p>'+
+ '<h3 style="font:700 14px serif;margin-top:16px">陸上戦・航空戦・海上戦</h3><label class="field">対戦相手の地域<select id="battleTarget">'+states.flatMap(x=>x.regions.map((z,j)=>x.id!==s.id&&z.ownerId!==s.id?'<option value="'+x.id+'|'+j+'">'+x.name+'｜'+z.label+'</option>':"")).join("")+'</select></label><button id="landBattle">陸上戦・占領を実行</button> <button id="airBattle">航空戦を実行</button> <button id="navalBattle">海上戦を実行</button> <button id="landingSupport">上陸作戦を実行</button>'+""+'<button id="saveRegion">地域設定を保存</button></div>'+
  '<p class="footer">師団の戦闘力は兵員数・練度・兵器品質を組み合わせたゲーム内の抽象指標です。人口等の地域値は仮データです。地図アイコンはプレイヤー勢力・同盟国・従属国の師団のみ表示します。</p>';
  document.getElementById("savePref").onclick=()=>{s.name=document.getElementById("prefName").value.trim()||s.name;s.color=document.getElementById("prefColor").value;s.relation=document.getElementById("factionRelation").value;if(s.id===playerFactionId)s.relation="neutral";saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();};
  const battleTarget=()=>{const [fid,ri]=document.getElementById("battleTarget").value.split("|");const fs=factionFor(fid);return fs?{faction:fs,region:fs.regions[Number(ri)]}:null;};
+ document.getElementById("moveDivision").onclick=()=>{const v=document.getElementById("moveTarget").value;if(!v){alert("移動先を選択してください。");return;}const [fid,ri]=v.split("|");moveDivision(fid,Number(ri));};
+ document.getElementById("landBattle").onclick=()=>{const t=battleTarget();if(t)resolveLandBattle(t,false);};
  document.getElementById("airBattle").onclick=()=>{const t=battleTarget();if(t)runAirBattle(t);};
  document.getElementById("navalBattle").onclick=()=>{const t=battleTarget();if(t)runNavalBattle(t,false);};
- document.getElementById("landingSupport").onclick=()=>{const t=battleTarget();if(!t)return;if(!coastalRegion(r)||!coastalRegion(t.region)){alert("上陸作戦補正は双方が沿岸地域の場合のみ適用されます。");return;}const p=(r.navalUnits||[]).reduce((n,u)=>n+unitPower(u,"naval"),0);alert("上陸作戦時の艦艇支援補正："+Math.round(p*.2)+"（艦艇の数量・品質・練度を反映した抽象値）。");};
+ document.getElementById("landingSupport").onclick=()=>{const t=battleTarget();if(t)resolveLandBattle(t,true);};
  document.getElementById("saveRegion").onclick=()=>{r.label=document.getElementById("regionName").value.trim()||r.label;r.ownerId=document.getElementById("regionOwner").value;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();};
  document.getElementById("addDivision").onclick=addDivision;
  document.getElementById("policyTraining").onclick=()=>applyPolicy("training");document.getElementById("policyModern").onclick=()=>applyPolicy("modern");

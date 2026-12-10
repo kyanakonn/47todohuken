@@ -203,14 +203,14 @@ let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionI
 let gameDay=0;
 let eventLog=[];
 let activeMoves=[];
-const SAVE_KEY="47todohuken_stage12_v1";
+const SAVE_KEY="47todohuken_stage13_v1";
 let playerPolicies=[];
 let diplomacy={};
 let aiScenario={started:false,gunmaStep:0,lastDecisionMonth:-1};
 let influenceCampaigns=[];
 const LEGACY_SAVE_KEY="47todohuken_stage3_v1";
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,aiScenario,influenceCampaigns,companyProjects}));}catch(e){console.warn("save failed",e);}}
-function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage9_v1")||localStorage.getItem("47todohuken_stage7_v1")||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.populationMillions=x.populationMillions??s.populationMillions;s.employmentIndex=x.employmentIndex??s.employmentIndex;s.populationGrowth=x.populationGrowth??s.populationGrowth;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;s.governmentType=x.governmentType||"民主制";s.governmentApproval=x.governmentApproval??(x.publicOpinion??50);s.legitimacy=x.legitimacy??55;s.unrest=x.unrest??25;s.electionCountdown=x.electionCountdown??360;s.rulingParty=x.rulingParty||"地域協調党";if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];companyProjects=Array.isArray(v.companyProjects)?v.companyProjects:[];}catch(e){console.warn(e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage12_v1")||localStorage.getItem("47todohuken_stage9_v1")||localStorage.getItem("47todohuken_stage7_v1")||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.populationMillions=x.populationMillions??s.populationMillions;s.employmentIndex=x.employmentIndex??s.employmentIndex;s.populationGrowth=x.populationGrowth??s.populationGrowth;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;s.governmentType=x.governmentType||"民主制";s.governmentApproval=x.governmentApproval??(x.publicOpinion??50);s.legitimacy=x.legitimacy??55;s.unrest=x.unrest??25;s.electionCountdown=x.electionCountdown??360;s.rulingParty=x.rulingParty||"地域協調党";s.priceIndex=x.priceIndex??100;s.taxRevenue=x.taxRevenue??0;s.unemploymentRate=x.unemploymentRate??(100-(x.employmentIndex??58));s.livingStandard=x.livingStandard??50;s.economicNewsCooldown=x.economicNewsCooldown??0;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];companyProjects=Array.isArray(v.companyProjects)?v.companyProjects:[];}catch(e){console.warn(e);}}
 loadGame();
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
 const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
@@ -255,7 +255,10 @@ function applyDomesticPolicy(s,text){
  if(mandate)s.legitimacy=Math.min(100,(s.legitimacy??55)+8);
  if(explain){s.governmentApproval=Math.min(100,(s.governmentApproval??50)+3);s.publicOpinion=Math.min(100,(s.publicOpinion??50)+2);}
  if(coercive){s.unrest=Math.min(100,(s.unrest??25)+10);s.governmentApproval=Math.max(0,(s.governmentApproval??50)-8);s.legitimacy=Math.max(0,(s.legitimacy??55)-8);}
- if(/生活|雇用|福祉|教育|経済|物価/.test(text)){s.governmentApproval=Math.min(100,(s.governmentApproval??50)+4);s.unrest=Math.max(0,(s.unrest??25)-4);}
+ if(/生活|雇用|福祉|教育|経済|物価|賃上げ|住宅/.test(text)){s.governmentApproval=Math.min(100,(s.governmentApproval??50)+4);s.unrest=Math.max(0,(s.unrest??25)-4);s.livingStandard=Math.min(100,(s.livingStandard??50)+3);s.employmentIndex=Math.min(100,(s.employmentIndex??58)+2);}
+ if(/減税|税負担軽減/.test(text)){s.governmentApproval=Math.min(100,(s.governmentApproval??50)+3);s.publicOpinion=Math.min(100,(s.publicOpinion??50)+2);}
+ if(/増税|税率引上げ/.test(text)){s.governmentApproval=Math.max(0,(s.governmentApproval??50)-2);s.unrest=Math.min(100,(s.unrest??25)+2);}
+ if(/物価対策|価格安定|供給拡大/.test(text)){s.priceIndex=Math.max(75,(s.priceIndex??100)-2);s.livingStandard=Math.min(100,(s.livingStandard??50)+2);}
  if(/透明性|対話|自由|権利/.test(text)){s.unrest=Math.max(0,(s.unrest??25)-4);s.publicOpinion=Math.min(100,(s.publicOpinion??50)+3);}
 }
 function submitPolicy(){
@@ -430,14 +433,34 @@ function regimeProfile(s){
 function updateDomesticPolitics(){
  for(const s of states){
   s.governmentType=s.governmentType||"民主制";s.governmentApproval=s.governmentApproval??(s.publicOpinion??50);s.legitimacy=s.legitimacy??55;s.unrest=s.unrest??25;s.electionCountdown=s.electionCountdown??360;s.rulingParty=s.rulingParty||"地域協調党";
+  s.priceIndex=s.priceIndex??100;s.taxRevenue=s.taxRevenue??0;s.unemploymentRate=s.unemploymentRate??(100-(s.employmentIndex??58));s.livingStandard=s.livingStandard??50;s.economicNewsCooldown=Math.max(0,(s.economicNewsCooldown||0)-1);
   const ownedRegions=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id),owned=ownedRegions.length,regime=regimeProfile(s);
-  const localEconomy=ownedRegions.reduce((n,r)=>n+(r.economy||0),0);
-  const demographic=demographicProfile(s);s.populationMillions=Math.max(.05,(s.populationMillions||1)*(1+(s.populationGrowth??demographic.growth)/12));s.employmentIndex=Math.max(0,Math.min(100,(s.employmentIndex??58)+(demographic.jobs*.012)-.015));
-  s.treasury=Math.min(200,(s.treasury||0)+Math.max(1,Math.round(localEconomy/100*regime.economy)));
-  s.industry=Math.max(0,Math.min(100,(s.industry||50)+(regime.economy-1)*1.1));
+  const localEconomy=ownedRegions.reduce((n,r)=>n+(r.economy||0),0),econ=prefectureEconomy(s),demographic=demographicProfile(s),population=Math.max(.1,demographic.population);
+  s.populationMillions=Math.max(.05,(s.populationMillions||1)*(1+(s.populationGrowth??demographic.growth)/12));
+  const jobSupport=Math.min(12,demographic.jobs*.025);
+  s.employmentIndex=Math.max(0,Math.min(100,(s.employmentIndex??58)+(demographic.jobs*.012)-.015+(s.industry-50)*.006));
+  s.unemploymentRate=Math.max(1,Math.min(45,100-s.employmentIndex+Math.max(0,55-econ.economy)*.12-jobSupport));
+  const demandPressure=(s.employmentIndex-55)*.025+(s.populationGrowth||0)*100;
+  const supplyRelief=(econ.agriculture-50)*.018+(econ.resources-50)*.008;
+  s.priceIndex=Math.max(75,Math.min(180,s.priceIndex+demandPressure-supplyRelief+(s.industry<35?.18:0)));
+  const inflation=s.priceIndex-100;
+  s.livingStandard=Math.max(0,Math.min(100,50+(s.employmentIndex-55)*.42+(s.industry-50)*.18-inflation*.42+(econ.agriculture-50)*.08));
+  s.taxRevenue=Math.max(0,Math.round((localEconomy/100)*(population*.7+econ.economy*.12)*(1+Math.max(-.25,Math.min(.25,inflation*.003)))));
+  const policyText=(playerPolicies[0]||{}).text||"",taxFactor=s.id===playerFactionId&&/減税|税負担軽減/.test(policyText)?.82:s.id===playerFactionId&&/増税|税率引上げ/.test(policyText)?1.12:1;
+  s.treasury=Math.min(200,(s.treasury||0)+Math.max(1,Math.round(localEconomy/100*regime.economy))+Math.round(s.taxRevenue*taxFactor/12));
+  s.industry=Math.max(0,Math.min(100,(s.industry||50)+(regime.economy-1)*1.1+(demographic.jobs*.003)));
   s.stability=Math.max(0,Math.min(100,(s.stability||50)+regime.stability*.12));
-  s.governmentApproval=Math.max(0,Math.min(100,s.governmentApproval+(s.stability>=65?1:-1)+(s.industry>=60?1:0)-(owned<3?2:0)+(regime.economy>1.1&&s.industry>=60?1:0)));
-  s.unrest=Math.max(0,Math.min(100,s.unrest+(s.governmentApproval<35?2:0)+(s.stability<40?2:0)-(s.governmentApproval>65?1:0)+regime.unrest*.12));
+  const economicStress=Math.max(0,inflation-6)*.34+Math.max(0,s.unemploymentRate-12)*.28+Math.max(0,48-s.livingStandard)*.22;
+  const economicRelief=Math.max(0,s.livingStandard-60)*.08;
+  s.governmentApproval=Math.max(0,Math.min(100,s.governmentApproval+(s.stability>=65?1:-1)+(s.industry>=60?1:0)-(owned<3?2:0)+(regime.economy>1.1&&s.industry>=60?1:0)-economicStress*.16+economicRelief));
+  s.unrest=Math.max(0,Math.min(100,s.unrest+(s.governmentApproval<35?2:0)+(s.stability<40?2:0)-(s.governmentApproval>65?1:0)+regime.unrest*.12+economicStress*.24-economicRelief*.3));
+  s.publicOpinion=Math.max(0,Math.min(100,(s.publicOpinion??50)-economicStress*.12+economicRelief*.08));
+  if(economicStress>=13&&s.economicNewsCooldown===0){
+   const issue=s.unemploymentRate>=18?"雇用環境の悪化":inflation>=12?"物価上昇":s.livingStandard<42?"生活水準の低下":"経済状況への不満";
+   addEvent(s.name+"で"+issue+"への不満が高まり、政府に対策を求める声や政策論争が広がっています。","world");s.economicNewsCooldown=3;
+  }else if(s.unrest>=72&&s.economicNewsCooldown===0){
+   addEvent(s.name+"で国民の不満が高まり、政府への抗議や政策見直しを求める動きが目立っています。","world");s.economicNewsCooldown=3;
+  }
   s.electionCountdown=Math.max(0,s.electionCountdown-30);
   if(s.id!==playerFactionId&&(s.electionCountdown===0||s.governmentApproval<25||s.unrest>80)){const old=s.rulingParty;s.rulingParty=s.publicAgenda.includes("協調")?"地域協調党":s.publicAgenda.includes("自立")?"国家自立党":"国民改革党";s.governmentApproval=Math.min(100,s.governmentApproval+12);s.unrest=Math.max(0,s.unrest-10);s.electionCountdown=360;addEvent(s.name+"で政権交代が発生。「"+old+"」に代わり「"+s.rulingParty+"」が政権を担当します。","world");}
  }
@@ -508,8 +531,9 @@ function renderPolicySection(s){
  const regime=regimeProfile(s);
  const politicsView='<div class="region"><div><b>国内政治・政体</b><small>政体：'+(s.governmentType||"民主制")+' ／ 政権：'+(s.rulingParty||"地域協調党")+'<br>政府支持率 '+(s.governmentApproval??50)+' ／ 正統性 '+(s.legitimacy??55)+' ／ 国民不満度 '+(s.unrest??25)+' ／ 次回選挙まで '+(s.electionCountdown??360)+'日<br>政体特性：'+regime.description+'</small></div></div>';
  const demographic=demographicProfile(s);const demographicsView='<div class="region"><div><b>人口・労働力</b><small>支配地域人口（概算） '+demographic.population.toFixed(2)+'百万人 ／ 労働力指数 '+Math.round(demographic.workers)+' ／ 雇用指数 '+Math.round(s.employmentIndex??58)+' ／ 人口増減傾向 '+((s.populationGrowth??0)>=0?"+":"")+(100*(s.populationGrowth??0)).toFixed(2)+'%/年</small></div></div>';const companiesView='<div class="region"><div><b>企業・産業プロジェクト</b><small>'+(demographic.projects.length?demographic.projects.map(p=>p.company+"（"+p.sector+"・Lv."+p.level+"）").join("、"):"現在進行中の企業プロジェクトなし")+'</small></div></div>';
+ const economyView='<div class="region"><div><b>経済・生活状況</b><small>物価指数 '+Math.round(s.priceIndex??100)+' ／ 税収 '+(s.taxRevenue??0)+' ／ 失業率 '+(s.unemploymentRate??(100-(s.employmentIndex??58))).toFixed(1)+'% ／ 生活水準 '+Math.round(s.livingStandard??50)+'</small></div></div>';
  const influenceView='<div class="region"><div><b>世論・対外影響</b><small>世論支持 '+(s.publicOpinion??50)+' ／ 外国影響度 '+(s.foreignInfluence??0)+' ／ 国内の政策機運：'+(s.publicAgenda||"現状維持")+'</small></div></div>';
- return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・ニュース</h3>'+politicsView+demographicsView+companiesView+influenceView+'<label class="field">新しい方針<textarea id="policyInput" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)" placeholder="例：トヨタ自動車の研究開発拠点を誘致する。千葉県で地元企業と中小企業を支援する。"></textarea></label><button id="submitPolicy">方針を発表</button><p class="muted">政体変更：全体主義・権威主義・民主制・技術官僚制・連邦制。正統性の根拠、危機の有無、説明・広報、強制的措置への反発を簡易反映します。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。</p><b>ニュース（最新6件）</b>'+recent;
+ return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・ニュース</h3>'+politicsView+demographicsView+companiesView+economyView+influenceView+'<label class="field">新しい方針<textarea id="policyInput" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)" placeholder="例：トヨタ自動車の研究開発拠点を誘致する。千葉県で地元企業と中小企業を支援する。"></textarea></label><button id="submitPolicy">方針を発表</button><p class="muted">政体変更：全体主義・権威主義・民主制・技術官僚制・連邦制。正統性の根拠、危機の有無、説明・広報、強制的措置への反発を簡易反映します。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。</p><b>ニュース（最新6件）</b>'+recent;
 }
 function renderFleetSection(r){const air=(r.airUnits||[]).map(u=>'<div class="region"><div><b>'+u.name+'</b><small>'+u.count+'機｜練度Lv.'+u.experience+'｜品質Lv.'+u.quality+'｜戦力 '+Math.round(unitPower(u,"air"))+'</small></div><button data-unit-edit="'+u.id+'" data-kind="air">編集</button></div>').join("")||'<p class="muted">航空機部隊なし</p>';const sea=(r.navalUnits||[]).map(u=>'<div class="region"><div><b>'+u.name+'</b><small>'+u.count+'隻｜練度Lv.'+u.experience+'｜品質Lv.'+u.quality+'｜戦力 '+Math.round(unitPower(u,"naval"))+'</small></div><button data-unit-edit="'+u.id+'" data-kind="naval">編集</button></div>').join("")||'<p class="muted">艦艇部隊なし</p>';const queue=(r.production||[]).map(q=>'<div class="region"><div><b>'+q.name+' '+q.count+(q.kind==="air"?"機":"隻")+'</b><small>品質Lv.'+q.quality+'｜残り '+q.remainingDays+'日</small></div></div>').join("")||'<p class="muted">製造中の部隊なし</p>';return '<h3 style="font:700 14px serif;margin-top:16px">航空機・艦艇管理</h3><b>航空機</b>'+air+'<b>艦艇</b>'+sea+'<label class="field">製造数<input id="prodCount" type="number" min="1" max="100" value="1"></label><label class="field">製造品質レベル（1〜5）<input id="prodQuality" type="number" min="1" max="5" value="2"></label><button id="buildAir">航空機を製造</button> <button id="buildNaval">艦艇を製造</button><p class="muted">標準製造期間の目安：航空機 約180日/4機、艦艇 約730日/2隻。数量はロット単位で期間が加算され、品質が高いほど製造期間も長くなります。</p><b>製造キュー</b>'+queue+'<div class="region"><div><b>ゲーム内日付</b><small>'+fmtDate()+'</small></div><button id="advance30">30日進める</button></div><div class="region"><div><b>時間進行</b><small>製造完了・日付更新</small></div><button id="advance180">180日進める</button></div>';}
 

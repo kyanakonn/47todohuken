@@ -250,7 +250,7 @@ function aiDiplomacy(){
  }
  for(const s of states){if(s===tokyo||s===gunma||s===factionFor(playerFactionId))continue;
   const nearby=KANTO.includes(s.originalName),sameRegion=states.some(x=>x!==s&&x.originalName!==s.originalName&&Math.abs(states.indexOf(x)-states.indexOf(s))<=1&&aiRelation(s,x)==="ally");
-  if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)*(publicMoodEffect(s).cooperate?1.4:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
+  if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*regimeProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)*(publicMoodEffect(s).cooperate?1.4:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
  }
 }
 function influencePotential(sender,target){
@@ -259,7 +259,7 @@ function influencePotential(sender,target){
  const economic=Math.min(14,Math.abs((sender.industry||50)-(target.industry||50))*.12+6);
  const trust=aiRelation(sender,target)==="ally"?14:aiRelation(sender,target)==="subject"?18:0;
  const discontent=Math.max(0,58-(target.publicOpinion??50))*.55;
- const credibility=(sender.stability||60)*.12;
+ const credibility=(sender.stability||60)*.12*regimeProfile(sender).diplomacy;
  const plausibility=shared+economic+trust+discontent+credibility+(a.diplomacy+b.diplomacy)*2;
  const resistance=(target.stability||60)*.16+(target.publicOpinion??50)*.12+(target.foreignInfluence||0)*.18;
  return Math.max(0,Math.min(100,plausibility-resistance+28));
@@ -289,12 +289,27 @@ function resolveInfluenceMonth(){
  }
  influenceCampaigns=influenceCampaigns.filter(c=>c.months<18&&c.progress<100);
 }
+function regimeProfile(s){
+ const type=s.governmentType||"民主制";
+ const profiles={
+  "全体主義":{economy:.94,diplomacy:.78,stability:1.2,unrest:1.1,expansion:1.08,description:"統制による動員を重視。外交の柔軟性と社会の自由度に負担。"},
+  "権威主義":{economy:1.02,diplomacy:.92,stability:.8,unrest:.55,expansion:1.04,description:"意思決定の速さと秩序を重視。長期的な不満が蓄積しやすい。"},
+  "民主制":{economy:1.04,diplomacy:1.12,stability:.15,unrest:-.35,expansion:.92,description:"外交協調と社会的合意を重視。政策決定には調整が必要。"},
+  "技術官僚制":{economy:1.16,diplomacy:1.02,stability:.35,unrest:-.05,expansion:.9,description:"専門性と経済運営を重視。成果が出ない場合は支持を失いやすい。"},
+  "連邦制":{economy:1.02,diplomacy:1.18,stability:.55,unrest:-.25,expansion:.78,description:"地方自治と地域協調を重視。中央主導の統一政策は進みにくい。"}
+ };
+ return profiles[type]||profiles["民主制"];
+}
 function updateDomesticPolitics(){
  for(const s of states){
   s.governmentType=s.governmentType||"民主制";s.governmentApproval=s.governmentApproval??(s.publicOpinion??50);s.legitimacy=s.legitimacy??55;s.unrest=s.unrest??25;s.electionCountdown=s.electionCountdown??360;s.rulingParty=s.rulingParty||"地域協調党";
-  const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id).length;
-  s.governmentApproval=Math.max(0,Math.min(100,s.governmentApproval+(s.stability>=65?1:-1)+(s.industry>=60?1:0)-(owned<3?2:0)));
-  s.unrest=Math.max(0,Math.min(100,s.unrest+(s.governmentApproval<35?2:0)+(s.stability<40?2:0)-(s.governmentApproval>65?1:0)));
+  const ownedRegions=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id),owned=ownedRegions.length,regime=regimeProfile(s);
+  const localEconomy=ownedRegions.reduce((n,r)=>n+(r.economy||0),0);
+  s.treasury=Math.min(200,(s.treasury||0)+Math.max(1,Math.round(localEconomy/100*regime.economy)));
+  s.industry=Math.max(0,Math.min(100,(s.industry||50)+(regime.economy-1)*1.1));
+  s.stability=Math.max(0,Math.min(100,(s.stability||50)+regime.stability*.12));
+  s.governmentApproval=Math.max(0,Math.min(100,s.governmentApproval+(s.stability>=65?1:-1)+(s.industry>=60?1:0)-(owned<3?2:0)+(regime.economy>1.1&&s.industry>=60?1:0)));
+  s.unrest=Math.max(0,Math.min(100,s.unrest+(s.governmentApproval<35?2:0)+(s.stability<40?2:0)-(s.governmentApproval>65?1:0)+regime.unrest*.12));
   s.electionCountdown=Math.max(0,s.electionCountdown-30);
   if(s.id!==playerFactionId&&(s.electionCountdown===0||s.governmentApproval<25||s.unrest>80)){const old=s.rulingParty;s.rulingParty=s.publicAgenda.includes("協調")?"地域協調党":s.publicAgenda.includes("自立")?"国家自立党":"国民改革党";s.governmentApproval=Math.min(100,s.governmentApproval+12);s.unrest=Math.max(0,s.unrest-10);s.electionCountdown=360;addEvent(s.name+"で政権交代が発生。「"+old+"」に代わり「"+s.rulingParty+"」が政権を担当します。","world");}
  }
@@ -310,12 +325,12 @@ function aiMonthlyDecisions(){
  for(const s of states){if(s.id===playerFactionId)continue;
   const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
   if(!owned.length)continue;
-  s.treasury=Math.min(200,s.treasury+Math.max(2,Math.round(owned.reduce((n,r)=>n+r.economy,0)/100)));
-  const personality=aiProfile(s),influence=playerPolicyInfluence(s),mood=publicMoodEffect(s);if(mood.defensive)s.stability=Math.min(100,s.stability+1);if(mood.reform)s.industry=Math.min(100,s.industry+1);if(Math.random()<Math.min(.95,.55*personality.economy))aiBuild(s);
+
+  const personality=aiProfile(s),regime=regimeProfile(s),influence=playerPolicyInfluence(s),mood=publicMoodEffect(s);if(mood.defensive)s.stability=Math.min(100,s.stability+1);if(mood.reform)s.industry=Math.min(100,s.industry+1);if(Math.random()<Math.min(.95,.55*personality.economy*(.85+regime.economy*.15)))aiBuild(s);
   // AI chooses cooperation when threatened or weak; expansion only when it judges the balance favorable.
   const candidates=states.filter(t=>t!==s&&t.id!==playerFactionId&&t.regions.some(r=>r.ownerId===t.id));
   const target=candidates.find(t=>Math.abs(states.indexOf(t)-states.indexOf(s))<=2&&aiRelation(s,t)!=="ally");
-  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&!mood.cooperate&&Math.random()<.08*personality.expansion*(influence.pressure?1.25:1)){
+  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&!mood.cooperate&&Math.random()<.08*personality.expansion*regime.expansion*(influence.pressure?1.25:1)){
    const tr=target.regions.find(r=>r.ownerId===target.id),sr=owned.find(r=>(r.divisions||[]).length);
    if(tr&&sr&&sr.divisions.length){tr.ownerId=s.id;tr.divisions=[];addEvent(s.name+"が周辺地域との統合を進め、"+tr.label+"の行政権を獲得しました。","world");}
   }
@@ -362,7 +377,8 @@ function applyLoss(list,loss){let left=loss;for(const u of list){const n=Math.mi
 function fmtDateAt(day){const d=new Date(Date.UTC(2026,3,1+day));return d.getUTCFullYear()+"年"+(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日";}
 function renderPolicySection(s){
  const recent=eventLog.slice(0,6).map(e=>'<div class="region"><div><b>'+e.message+'</b><small>'+fmtDateAt(e.day)+'</small></div></div>').join("")||'<p class="muted">まだイベントはありません。</p>';
- const politicsView='<div class="region"><div><b>国内政治・政体</b><small>政体：'+(s.governmentType||"民主制")+' ／ 政権：'+(s.rulingParty||"地域協調党")+'<br>政府支持率 '+(s.governmentApproval??50)+' ／ 正統性 '+(s.legitimacy??55)+' ／ 国民不満度 '+(s.unrest??25)+' ／ 次回選挙まで '+(s.electionCountdown??360)+'日</small></div></div>';
+ const regime=regimeProfile(s);
+ const politicsView='<div class="region"><div><b>国内政治・政体</b><small>政体：'+(s.governmentType||"民主制")+' ／ 政権：'+(s.rulingParty||"地域協調党")+'<br>政府支持率 '+(s.governmentApproval??50)+' ／ 正統性 '+(s.legitimacy??55)+' ／ 国民不満度 '+(s.unrest??25)+' ／ 次回選挙まで '+(s.electionCountdown??360)+'日<br>政体特性：'+regime.description+'</small></div></div>';
  const influenceView='<div class="region"><div><b>世論・対外影響</b><small>世論支持 '+(s.publicOpinion??50)+' ／ 外国影響度 '+(s.foreignInfluence??0)+' ／ 国内の政策機運：'+(s.publicAgenda||"現状維持")+'</small></div></div>';
  return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・ニュース</h3>'+politicsView+influenceView+'<label class="field">新しい方針<textarea id="policyInput" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)" placeholder="例：国民投票と議会承認を経て全体主義体制へ移行し、国家方針を国民に説明する"></textarea></label><button id="submitPolicy">方針を発表</button><p class="muted">政体変更：全体主義・権威主義・民主制・技術官僚制・連邦制。正統性の根拠、危機の有無、説明・広報、強制的措置への反発を簡易反映します。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。</p><b>ニュース（最新6件）</b>'+recent;
 }

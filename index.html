@@ -98,6 +98,16 @@ const areaNames={
 };
 const colors=["#d98e86","#8fc8b1","#91a9d4","#d4ad73","#a991c9","#8db8c7"];
 
+/* 各県の農業・経済・資源特性。0〜100の相対指数で、実測生産量ではなく外交AI用のゲーム基礎値。 */
+const PREF_ECONOMY={
+"北海道":[96,72,82,"小麦・乳製品・じゃがいも","石炭・水産・森林"],"青森県":[91,43,52,"りんご・米","水産・森林"],"岩手県":[82,42,72,"米・畜産","森林・水産"],"宮城県":[66,72,58,"米・大豆","水産・森林"],"秋田県":[87,39,66,"米・大豆","森林・鉱物"],"山形県":[89,43,54,"さくらんぼ・米","森林"],"福島県":[78,57,78,"米・果実","水力・森林・鉱物"],
+"茨城県":[91,78,57,"野菜・米・畜産","農産加工・水産"],"栃木県":[84,64,56,"米・いちご","森林・水力"],"群馬県":[77,62,64,"こんにゃく・野菜","温泉・森林・水力"],"埼玉県":[53,84,30,"野菜・米","工業集積"],"千葉県":[93,79,61,"野菜・落花生・米","水産・天然ガス"],"東京都":[8,100,12,"都市型農産物","金融・情報・サービス"],"神奈川県":[23,96,22,"野菜・果実","港湾・工業集積"],
+"新潟県":[96,61,76,"米・果実","天然ガス・水力・森林"],"富山県":[71,76,79,"米・チューリップ","水力・医薬・金属"],"石川県":[58,70,61,"米・野菜","伝統工芸・水産"],"福井県":[61,59,73,"米・そば","原子力発電・繊維"],"山梨県":[78,56,51,"ぶどう・もも","水力・森林"],"長野県":[86,68,74,"レタス・りんご","精密機械・森林・水力"],"岐阜県":[58,68,81,"野菜・畜産","森林・陶磁器・金属"],
+"静岡県":[73,87,58,"茶・みかん","水産・製造業"],"愛知県":[38,100,32,"花き・野菜","自動車・機械"],"三重県":[64,77,66,"茶・米","水産・石灰石"],"滋賀県":[72,72,44,"米","水力・工業用地"],"京都府":[31,84,39,"茶・野菜","観光・精密機器"],"大阪府":[9,98,16,"都市型農産物","商業・製造業・港湾"],"兵庫県":[45,88,69,"米・酒米","鉄鋼・化学・水産"],"奈良県":[52,49,57,"柿・茶","森林"],"和歌山県":[86,48,52,"みかん・梅","水産・森林"],
+"鳥取県":[81,36,48,"梨・らっきょう","水産・森林"],"島根県":[67,39,72,"米・畜産","森林・水産・鉱物"],"岡山県":[66,73,62,"ぶどう・桃・米","水島工業・水産"],"広島県":[33,88,58,"レモン・かき","造船・自動車・鉄鋼"],"山口県":[31,76,77,"米・柑橘","石灰石・化学・石油化学"],
+"徳島県":[78,45,53,"すだち・野菜","水力・森林"],"香川県":[54,61,39,"オリーブ・野菜","石材・塩"],"愛媛県":[84,57,57,"みかん・柑橘","水産・製紙・森林"],"高知県":[92,38,66,"野菜・ゆず","森林・水産"],"福岡県":[49,92,42,"米・いちご","自動車・半導体・商業"],"佐賀県":[86,46,43,"米・たまねぎ","有明海水産"],"長崎県":[56,48,70,"じゃがいも・びわ","水産・造船"],"熊本県":[91,65,66,"トマト・米・畜産","地下水・半導体・森林"],"大分県":[59,64,79,"かぼす・畜産","地熱・温泉・鉱物"],"宮崎県":[94,52,62,"畜産・きゅうり","森林・水産"],"鹿児島県":[99,58,76,"さつまいも・畜産","地熱・水産・森林"],"沖縄県":[47,53,34,"さとうきび・パイン","観光・水産"]
+};
+
 
 const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,originalName:name,color:colors[i%colors.length],relation:"neutral",treasury:100,industry:50,stability:70,regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:String(i*6+j+1).padStart(3,"0"),label,ownerId:String(i+1).padStart(2,"0"),population:20+((i*13+j*7)%65),economy:35+((i*5+j*3)%55),stability:55+((i*11+j*9)%40),army:0,navy:0,aircraft:0,navalBase:false,airBase:false,divisions:[],airUnits:[],navalUnits:[],production:[]}))}));
 let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionId=null;
@@ -204,6 +214,22 @@ function aiProfile(s){
  if(["佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県"].includes(n))return{style:"九州連携型",diplomacy:1.2,expansion:.7,economy:1.15,defense:1.15};
  return{style:"地域均衡型",diplomacy:1,expansion:.8,economy:1,defense:1};
 }
+
+function prefectureEconomy(s){
+ const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
+ const profiles=owned.map(r=>{const i=Math.max(0,Math.min(46,Math.floor((Number(r.id)-1)/6)));return PREF_ECONOMY[prefNames[i]];}).filter(Boolean);
+ const base=PREF_ECONOMY[s.originalName]||[50,50,50,"農産物","地域資源"];
+ const rows=profiles.length?profiles:[base],avg=k=>rows.reduce((n,p)=>n+p[k],0)/rows.length;
+ return{agriculture:avg(0),economy:avg(1),resources:avg(2),crop:base[3],resource:base[4],regions:profiles.length};
+}
+function economicDiplomacyScore(a,b){
+ const x=prefectureEconomy(a),y=prefectureEconomy(b);
+ const food=(x.agriculture*y.economy+y.agriculture*x.economy)/200;
+ const materials=(x.resources*y.economy+y.resources*x.economy)/200;
+ const industry=(x.economy+y.economy)/200;
+ const proximity=Math.max(0,7-Math.abs(states.indexOf(a)-states.indexOf(b)))*1.4;
+ return Math.max(0,Math.min(100,food*34+materials*30+industry*12+proximity));
+}
 function playerPolicyInfluence(s){
  const text=playerPolicies.slice(0,5).map(p=>p.text).join(" ");
  return{cooperate:/同盟|協調|連携|友好|対話/.test(text),economy:/経済|産業|雇用|観光|交通|教育|研究/.test(text),defense:/防衛|安全|備え|治安/.test(text),pressure:/強硬|対抗|制裁|圧力/.test(text)};
@@ -248,15 +274,22 @@ function aiDiplomacy(){
  for(const name of KANTO){const other=states.find(s=>s.originalName===name);if(!other||other===tokyo||other===gunma)continue;
   if(aiRelation(tokyo,other)!=="ally"){setAIRelation(tokyo,other,"ally");addEvent("東京都が"+other.name+"と相互協力協定を締結。関東の連携が強まりました。","world");}
  }
- for(const s of states){if(s===tokyo||s===gunma||s===factionFor(playerFactionId))continue;
-  const nearby=KANTO.includes(s.originalName),sameRegion=states.some(x=>x!==s&&x.originalName!==s.originalName&&Math.abs(states.indexOf(x)-states.indexOf(s))<=1&&aiRelation(s,x)==="ally");
-  if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*regimeProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)*(publicMoodEffect(s).cooperate?1.4:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
+ // 農業・工業・資源の相互補完性が高い勢力ほど、経済協力・友好協定を結びやすい。
+ for(const s of states){if(s===tokyo||s===gunma||s.id===playerFactionId||!s.regions.some(r=>r.ownerId===s.id))continue;
+  const candidates=states.filter(x=>x!==s&&x!==gunma&&x.id!==playerFactionId&&x.regions.some(r=>r.ownerId===x.id)&&aiRelation(s,x)==="neutral")
+   .map(x=>({state:x,score:economicDiplomacyScore(s,x)}))
+   .filter(x=>Math.abs(states.indexOf(x.state)-states.indexOf(s))<=9)
+   .sort((a,b)=>b.score-a.score);
+  const best=candidates[0];if(!best)continue;
+  const profile=aiProfile(s),regime=regimeProfile(s),mood=publicMoodEffect(s),policy=playerPolicyInfluence(s);
+  const chance=Math.min(.22,.008*profile.diplomacy*regime.diplomacy*(.65+best.score/55)*(policy.economy?1.3:1)*(mood.cooperate?1.25:1));
+  if(best.score>=37&&Math.random()<chance){setAIRelation(s,best.state,"ally");addEvent(s.name+"と"+best.state.name+"が、農産物・工業製品・地域資源の相互供給を見込んで経済協力協定を締結しました。","world");}
  }
 }
 function influencePotential(sender,target){
  const a=aiProfile(sender),b=aiProfile(target);
  const shared=KANTO.includes(sender.originalName)&&KANTO.includes(target.originalName)?18:Math.abs(states.indexOf(sender)-states.indexOf(target))<=5?10:4;
- const economic=Math.min(14,Math.abs((sender.industry||50)-(target.industry||50))*.12+6);
+ const economic=Math.min(22,economicDiplomacyScore(sender,target)*.22);
  const trust=aiRelation(sender,target)==="ally"?14:aiRelation(sender,target)==="subject"?18:0;
  const discontent=Math.max(0,58-(target.publicOpinion??50))*.55;
  const credibility=(sender.stability||60)*.12*regimeProfile(sender).diplomacy;

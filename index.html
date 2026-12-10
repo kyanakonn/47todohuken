@@ -760,6 +760,7 @@ function resolveLandBattle(target,amphibious=false){
  if(!attackers.length){alert("自地域に戦闘可能な師団がありません。");return;}
  if(!defenders.length){alert("相手地域に防衛師団がありません。");return;}
  if(amphibious&&(!coastalRegion(own)||!coastalRegion(enemy))){alert("上陸作戦は双方が沿岸地域の場合のみ実行できます。");return;}
+ if(treatyBlocksConflict(own.ownerId,enemy.ownerId)){alert("両勢力間には停戦・和平協定があるため、戦闘できません。");return;}
  const landA=attackers.reduce((n,d)=>n+divisionPower(d),0),landD=defenders.reduce((n,d)=>n+divisionPower(d),0);
  const airA=(own.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0)*.18,airD=(enemy.airUnits||[]).reduce((n,u)=>n+unitPower(u,"air"),0)*.18;
  const seaA=amphibious?(own.navalUnits||[]).reduce((n,u)=>n+unitPower(u,"naval"),0)*.24:0;
@@ -768,7 +769,6 @@ function resolveLandBattle(target,amphibious=false){
  const lossA=Math.max(1,Math.round(attackers.reduce((n,d)=>n+d.personnel,0)*(win?.08:.22)*(1-ratio*.35)));
  const lossD=Math.max(1,Math.round(defenders.reduce((n,d)=>n+d.personnel,0)*(win?.22:.08)*(ratio*.35+.45)));
  applyPersonnelLoss(attackers,lossA);applyPersonnelLoss(defenders,lossD);
- if(treatyBlocksConflict(own.ownerId,enemy.ownerId)){alert("両勢力間には停戦・和平協定があるため、戦闘できません。");return;}
  if(win){enemy.divisions=[];enemy.previousOwnerId=enemy.ownerId;enemy.ownerId=own.ownerId;addEvent(target.faction.name+"の"+enemy.label+"を占領。陸上戦"+(amphibious?"（艦艇支援あり）":"")+"で勝利。",own.ownerId===playerFactionId?"policy":"general");}
  else addEvent(target.faction.name+"が"+enemy.label+"で防衛に成功。",own.ownerId===playerFactionId||enemy.ownerId===playerFactionId?"policy":"general");
  saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();

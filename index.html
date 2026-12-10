@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#efe2c4">
+<title>47都道府県バトル</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--paper:#f3e7cb;--paper2:#e7d4ad;--ink:#49351d;--gold:#9a6b32;--line:#b99b69;--bg:#f7f8f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{height:64px;background:var(--paper);border-bottom:3px solid var(--gold);display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px;position:relative;z-index:500}
+.brand{font-family:serif;font-size:21px;font-weight:800}.header-right{display:flex;gap:8px;align-items:center;font-size:13px}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:linear-gradient(#fff8e9,#e8d5ae);color:var(--ink);border-radius:10px;padding:9px 13px;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+main{height:calc(100dvh - 64px);min-height:560px;display:grid;grid-template-columns:minmax(230px,300px) 1fr minmax(260px,320px);gap:10px;padding:10px}
+.panel{background:rgba(245,232,204,.96);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 18px #4b38201c;overflow:auto;min-height:0}
+.panel h2{font:700 16px serif;margin:0;padding:13px 15px;border-bottom:1px solid var(--line);background:#eadbbd}
+.panel-body{padding:14px}.muted{color:#806b4b;font-size:12px}.datebar{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:450;background:#e8d8b7;border:1px solid var(--line);border-radius:30px;padding:9px 20px;font:700 19px serif;box-shadow:0 3px 10px #0002}
+#mapwrap{position:relative;min-width:0;min-height:0;border-radius:14px;overflow:hidden;background:#edf2f3}
+#map{height:100%;width:100%;background:#f7f9fa}
+.map-note{position:absolute;z-index:400;left:12px;bottom:12px;background:#fff8e8eF;border:1px solid var(--line);padding:8px 11px;border-radius:9px;font-size:11px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.stat{background:#fff8e7;border:1px solid #d8c49c;border-radius:10px;padding:10px}.stat b{display:block;font-size:20px}
+.pref-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pref-btn{text-align:left;padding:8px;font-size:12px}
+.region-list{display:grid;gap:7px;margin-top:10px}.region{background:#fff8e7;border:1px solid #d7c49c;border-radius:10px;padding:9px;display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center}
+.region small{display:block;color:#806b4b;font-size:11px}.region button{padding:5px 8px;font-size:11px}
+.field{display:grid;gap:5px;margin:10px 0;font-size:12px}.field input,.field select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.colorrow{display:flex;gap:8px;align-items:center}.colorrow input{width:44px;height:36px;padding:2px}
+.footer{font-size:11px;color:#806b4b;line-height:1.6;margin-top:12px}
+.leaflet-container{font-family:inherit}.leaflet-tooltip{font-weight:700}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto;min-height:calc(100dvh - 64px)}#mapwrap{height:55dvh;min-height:380px;grid-row:1}.panel{max-height:none}.datebar{top:74px;font-size:15px}.brand{font-size:17px}.header-right{font-size:11px}}
+@media(max-width:520px){header{height:56px;padding:0 10px}.brand{font-size:15px}main{height:auto;min-height:calc(100dvh - 56px);padding:7px;gap:8px}#mapwrap{height:48dvh;min-height:310px}.datebar{top:64px;padding:7px 13px}}
+</style>
+</head>
+<body>
+<header><div class="brand">47都道府県バトル</div><div class="header-right"><span id="dateLabel">2026年4月1日</span><button id="startBtn">勢力選択</button></div></header>
+<main>
+<section class="panel"><h2>勢力・都道府県</h2><div class="panel-body">
+<div class="statgrid"><div class="stat"><span class="muted">都道府県</span><b>47</b></div><div class="stat"><span class="muted">管理地域</span><b>282</b></div></div>
+<div class="muted" style="margin-bottom:8px">都道府県を選択してください</div><div class="pref-list" id="prefList"></div>
+<div class="footer">地図上の都道府県、または一覧を選択すると詳細を表示します。</div>
+</div></section>
+<div id="mapwrap"><div class="datebar">◀　<span id="mapDate">2026年4月1日</span>　▶</div><div id="map"></div><div class="map-note">都道府県を選択して地域情報を確認</div></div>
+<section class="panel"><h2 id="detailTitle">都道府県情報</h2><div class="panel-body" id="detail"><p class="muted">地図または左の一覧から都道府県を選択してください。</p></div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const prefNames=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+const areaNames={
+"北海道":["札幌・石狩","函館・渡島","旭川・上川","帯広・十勝","釧路・根室","北見・網走"],
+"青森県":["青森","弘前・津軽","八戸・三八","十和田・上北","むつ・下北","五所川原・西北"],
+"岩手県":["盛岡","花巻・北上","奥州・一関","宮古・沿岸北部","釜石・沿岸南部","久慈・二戸"],
+"宮城県":["仙台","石巻・東部","大崎・北部","栗原・登米","名取・仙南","気仙沼・三陸"],
+"秋田県":["秋田","能代・山本","大館・北秋田","鹿角","大仙・仙北","横手・湯沢"],
+"山形県":["村山・山形","最上・新庄","置賜・米沢","庄内北部","鶴岡・庄内南部","天童・東根"],
+"福島県":["福島・県北","郡山・県中","白河・県南","会津・喜多方","いわき","相双・浜通り北部"],
+"茨城県":["水戸・県央","日立・県北","つくば・県南","土浦・霞ヶ浦","鹿嶋・鹿行","古河・県西"],
+"栃木県":["宇都宮","小山・県南","栃木・県西","那須・県北","日光","真岡・芳賀"],
+"群馬県":["前橋","高崎・安中","太田・東毛","伊勢崎・玉村","沼田・利根","吾妻・西毛"],
+"埼玉県":["さいたま","川口・県南","川越・県央","熊谷・県北","秩父","越谷・東部"],
+"千葉県":["千葉・市原","東葛・葛南","印旛・成田","香取・海匝","九十九里","君津・安房"],
+"東京都":["千代田・中央","新宿・渋谷","城東","城南","多摩北部","多摩南部"],
+"神奈川県":["横浜","川崎","横須賀・三浦","湘南","県央","県西・足柄"],
+"新潟県":["新潟","新発田・下越","長岡・中越","魚沼","上越","佐渡"],
+"富山県":["富山","高岡・射水","砺波・南砺","魚津・滑川","黒部・下新川","立山・上市"],
+"石川県":["金沢","小松・加賀","白山・能美","七尾・中能登","輪島・奥能登","珠洲・能登北部"],
+"福井県":["福井","坂井・あわら","奥越・大野","鯖江・越前","敦賀","小浜・若狭"],
+"山梨県":["甲府","甲斐・峡中","北杜・峡北","笛吹・峡東","富士吉田・郡内","身延・峡南"],
+"長野県":["長野","松本","上田・佐久","諏訪・岡谷","伊那・飯田","木曽・大町"],
+"岐阜県":["岐阜","大垣・西濃","各務原・中濃","美濃加茂・可茂","高山・飛騨","多治見・東濃"],
+"静岡県":["静岡","浜松","沼津・東部","富士・富士宮","掛川・中遠","伊豆"],
+"愛知県":["名古屋","尾張北部","尾張西部","知多","西三河","東三河"],
+"三重県":["津・中勢","四日市・北勢","伊賀","松阪・多気","伊勢・志摩","尾鷲・熊野"],
+"滋賀県":["大津","草津・湖南","甲賀","東近江","彦根・湖東","長浜・湖北"],
+"京都府":["京都市中心","京都市北部","乙訓・山城","宇治・南山城","亀岡・南丹","舞鶴・丹後"],
+"大阪府":["大阪市","北摂","北河内","中河内","南河内","泉州"],
+"兵庫県":["神戸・阪神","阪神北","播磨東部","播磨西部","但馬・丹波","淡路"],
+"奈良県":["奈良","生駒・北西部","大和郡山・中部","橿原・中南部","吉野","五條・南部"],
+"和歌山県":["和歌山市","紀北","橋本・伊都","有田・湯浅","田辺・西牟婁","新宮・東牟婁"],
+"鳥取県":["鳥取","岩美・東部","倉吉・中部","米子","境港","日野・西部山間"],
+"島根県":["松江","出雲","雲南","大田・石見東部","浜田・石見西部","益田・隠岐"],
+"岡山県":["岡山","倉敷","津山・美作","備前","井笠・備中西部","新見・高梁"],
+"広島県":["広島","呉・安芸","東広島・竹原","尾道・福山","三次・庄原","廿日市・西部"],
+"山口県":["下関","宇部・山陽小野田","山口・防府","周南・岩国","萩・長門","柳井・東部"],
+"徳島県":["徳島","鳴門・板野","阿波・吉野川","美馬・三好","阿南","海部"],
+"香川県":["高松","東讃","中讃","丸亀・西讃","三豊","小豆島"],
+"愛媛県":["松山","今治","新居浜・西条","四国中央","大洲・八幡浜","宇和島"],
+"高知県":["高知","南国・香美","嶺北","安芸・東部","須崎・高幡","四万十・幡多"],
+"福岡県":["福岡","北九州","筑豊","筑後","京築","宗像・糟屋"],
+"佐賀県":["佐賀","唐津・東松浦","鳥栖・三養基","伊万里・西松浦","武雄・杵藤","鹿島・太良"],
+"長崎県":["長崎","佐世保・県北","諫早・大村","島原半島","五島","壱岐・対馬"],
+"熊本県":["熊本","玉名・鹿本","阿蘇","菊池・合志","八代・芦北","人吉・球磨・天草"],
+"大分県":["大分","別府・速見","中津・宇佐","日田・玖珠","臼杵・津久見","佐伯・豊後大野"],
+"宮崎県":["宮崎","日南・串間","都城・小林","西都・児湯","延岡・日向","高千穂・西臼杵"],
+"鹿児島県":["鹿児島","霧島・姶良","北薩","南薩","大隅","奄美・離島"],
+"沖縄県":["那覇・南部","浦添・中部","沖縄市・中部東","名護・北部","宮古","八重山"]
+};
+const colors=["#d98e86","#8fc8b1","#91a9d4","#d4ad73","#a991c9","#8db8c7"];
+const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,color:colors[i%colors.length],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:i*6+j+1,label,owner:name,color:colors[i%colors.length],population:Math.round(8+((i*13+j*7)%70)),gdp:Math.round(2+((i*5+j*3)%30)),units:0}))}));
+let selected=11,geoLayer=null;
+const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
+L.tileLayer("",{attribution:""}); // 背景タイルを使わず、行政区域データを表示
+function styleFeature(f){const s=states.find(x=>x.name===f.properties.name);return{color:"#806b4b",weight:1.1,fillColor:s?.color||"#c9c2b3",fillOpacity:.78};}
+function selectPref(name){const idx=states.findIndex(x=>x.name===name);if(idx<0)return;selected=idx;renderDetail();document.querySelectorAll(".pref-btn").forEach(b=>b.style.outline=b.dataset.name===name?"2px solid #8a5a22":"none");if(geoLayer){const layer=geoLayer.getLayers().find(l=>l.feature.properties.name===name);if(layer)map.fitBounds(layer.getBounds(),{padding:[30,30],maxZoom:8});}}
+function renderDetail(){const s=states[selected];document.getElementById("detailTitle").textContent=s.name+"｜勢力情報";document.getElementById("detail").innerHTML=
+'<label class="field">勢力名<input id="prefName" value="'+s.name+'"></label><label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"><span class="muted">地図表示色</span></div></label><button id="savePref">変更を適用</button><div class="statgrid"><div class="stat"><span class="muted">管理地域</span><b>6</b></div><div class="stat"><span class="muted">地域人口（仮）</span><b>'+s.regions.reduce((a,r)=>a+r.population,0)+'万人</b></div></div><h3 style="font:700 15px serif">6つの管理地域</h3><div class="region-list">'+s.regions.map(r=>'<div class="region"><div><b>'+r.label+'</b><small>人口指標 '+r.population+' ／ 経済指標 '+r.gdp+'</small></div><button data-region="'+r.id+'">詳細</button></div>').join("")+'</div><p class="footer">地域名称は地名・主要都市を基にした初期案です。人口・経済の数値は現段階の仮データで、次工程で公的統計に置き換えます。</p>';
+document.getElementById("savePref").onclick=()=>{const old=s.name;s.name=document.getElementById("prefName").value.trim()||old;s.color=document.getElementById("prefColor").value;s.regions.forEach(r=>r.color=s.color);document.getElementById("detailTitle").textContent=s.name+"｜勢力情報";renderList();if(geoLayer)geoLayer.setStyle(styleFeature);};
+document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>{const r=s.regions.find(x=>x.id==b.dataset.region);alert(r.label+"\n支配勢力："+s.name+"\n人口・経済の詳細管理は次工程で実装します。");});
+}
+function renderList(){document.getElementById("prefList").innerHTML=states.map((s,i)=>'<button class="pref-btn" data-name="'+s.name+'" style="border-left:7px solid '+s.color+'">'+s.name+'</button>').join("");document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>selectPref(b.dataset.name));}
+renderList();renderDetail();
+const geoUrl="https://raw.githubusercontent.com/four4to6/47-prefectures/main/data/prefectures.geojson";
+fetch(geoUrl).then(r=>{if(!r.ok)throw new Error("地図データを取得できません");return r.json()}).then(data=>{geoLayer=L.geoJSON(data,{style:styleFeature,onEachFeature:(f,l)=>{l.bindTooltip(f.properties.name,{sticky:true});l.on("click",()=>selectPref(f.properties.name));}}).addTo(map);map.fitBounds(geoLayer.getBounds());}).catch(err=>{document.querySelector(".map-note").textContent="地図データの読み込みに失敗しました。通信環境を確認してください。";console.error(err);});
+document.getElementById("startBtn").onclick=()=>{const name=prompt("操作する都道府県名を入力してください（例：千葉県）");if(name)selectPref(name.endsWith("県")||name.endsWith("府")||name.endsWith("都")?name:name+"県");};
+</script>
+</body>
+</html>

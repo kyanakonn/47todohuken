@@ -157,7 +157,7 @@ function demographicProfile(s){
  let population=0,workers=0,growth=0,share=0;
  for(const origin of states){const count=origin.regions.filter(r=>r.ownerId===s.id).length;if(!count)continue;
   const d=PREF_DEMOGRAPHICS[origin.originalName]||[1,58,-.002];
-  const ratio=count/6;population+=d[0]*ratio;workers+=d[1]*ratio;growth+=d[2]*ratio;share+=ratio;
+  const ratio=count/6;population+=(origin.populationMillions??d[0])*ratio;workers+=(origin.employmentIndex??d[1])*ratio;growth+=(origin.populationGrowth??d[2])*ratio;share+=ratio;
  }
  const projects=companyProjects.filter(p=>p.targetId===s.id&&p.status==="active");
  const jobs=projects.reduce((n,p)=>n+(p.jobs||0)*p.level,0);
@@ -308,15 +308,17 @@ function prefectureEconomy(s){
  const base=PREF_ECONOMY[s.originalName]||[50,50,50,"農産物","地域資源"];
  const rows=profiles.length?profiles:[base],avg=k=>rows.reduce((n,p)=>n+p[k],0)/rows.length;
  const demographic=demographicProfile(s);const corporate=Math.min(18,demographic.jobs*.35);
- return{agriculture:avg(0),economy:Math.min(100,avg(1)+corporate),resources:avg(2),crop:base[3],resource:base[4],regions:profiles.length,corporate};
+ return{agriculture:avg(0),economy:Math.min(100,avg(1)+corporate),resources:avg(2),crop:base[3],resource:base[4],regions:profiles.length,corporate,demographic,employment:s.employmentIndex??demographic.workers};
 }
 function economicDiplomacyScore(a,b){
  const x=prefectureEconomy(a),y=prefectureEconomy(b);
  const food=(x.agriculture*y.economy+y.agriculture*x.economy )/20000;
  const materials=(x.resources*y.economy+y.resources*x.economy)/20000;
  const industry=(x.economy+y.economy)/200;
+ const populationFactor=Math.min(10,(Math.log1p(x.demographic.population)+Math.log1p(y.demographic.population))*1.8);
+ const laborFactor=(x.employment+y.employment)/200*8;
  const proximity=Math.max(0,7-Math.abs(states.indexOf(a)-states.indexOf(b)))*1.4;
- return Math.max(0,Math.min(100,food*34+materials*30+industry*12+proximity));
+ return Math.max(0,Math.min(100,food*34+materials*30+industry*12+populationFactor+laborFactor+proximity));
 }
 function playerPolicyInfluence(s){
  const text=playerPolicies.slice(0,5).map(p=>p.text).join(" ");

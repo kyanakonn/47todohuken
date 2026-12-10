@@ -504,8 +504,8 @@ function aiProposalScore(a,b,action){
  const economy=economicDiplomacyScore(a,b),strategy=strategyProfile(a),history=aiHistoryAffinity(a,b),domestic=(a.unrest??25)*.18+(100-(a.governmentApproval??50))*.12,threat=Math.max(0,1.25-balance)*25;
  if(action==="alliance")return profile.diplomacy*8*strategy.diplomacy+regime.diplomacy*7+trust*.18+proximity+economy*.18+threat*.35+history*1.8;
  if(action==="economic")return profile.economy*9*strategy.economic+economy*.48+trust*.12+proximity*.5+history*1.5;
- if(action==="ceasefire")return 20+threat*.8+domestic*.55+(b.unrest??25)*.12;
- if(action==="peace")return 28+trust*.18+domestic*.25+(b.unrest??25)*.1;
+ if(action==="ceasefire")return 20+threat*.8+domestic*.55+(b.unrest??25)*.12+(strategy.stability-1)*12;
+ if(action==="peace")return 28+trust*.18+domestic*.25+(b.unrest??25)*.1+(strategy.stability-1)*10;
  if(action==="autonomy")return (b.subjectAutonomy??45)<65?45+(b.unrest??25)*.2:0;
  if(action==="independence")return (b.subjectAutonomy??45)*.45+(b.governmentApproval??50)*.18-(b.unrest??25)*.12;
  return 0;
@@ -540,7 +540,7 @@ function answerAIProposal(id,accept){
 function aiProposalPanelHTML(){
  const incoming=aiDiplomacyProposals.filter(p=>p.toId===playerFactionId&&p.expires>=gameDay);
  if(!incoming.length)return '<div class="muted">現在、AI勢力からの新しい外交提案はありません。</div>';
- return incoming.map(p=>{const from=factionFor(p.fromId);return '<div class="region"><div><b>'+((from&&from.name)||"不明な勢力")+'からの提案：'+aiActionLabel(p.action)+'</b><small>'+p.reason+' ／ 提案日 '+fmtDateFromDay(p.day)+'</small></div><button data-ai-accept="'+p.id+'">受諾</button> <button data-ai-reject="'+p.id+'">拒否</button></div>';}).join("");
+ return incoming.map(p=>{const from=factionFor(p.fromId),heading=p.action==="bloc"?(p.blocName||"外交ブロック")+"からの共同提案":((from&&from.name)||"不明な勢力")+"からの提案："+aiActionLabel(p.action);return '<div class="region"><div><b>'+heading+'</b><small>'+p.reason+' ／ 提案日 '+fmtDateFromDay(p.day)+'</small></div><button data-ai-accept="'+p.id+'">受諾</button> <button data-ai-reject="'+p.id+'">拒否</button></div>';}).join("");
 }
 function runAIDiplomacy(){
  aiDiplomacyProposals=aiDiplomacyProposals.filter(p=>p.expires>=gameDay&&factionFor(p.fromId)&&factionFor(p.toId));

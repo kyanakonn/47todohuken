@@ -203,7 +203,7 @@ let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionI
 let gameDay=0;
 let eventLog=[];
 let activeMoves=[];
-const SAVE_KEY="47todohuken_stage20_v1";
+const SAVE_KEY="47todohuken_stage21_v1";
 let playerPolicies=[];
 let diplomacy={};
 let diplomaticPacts={};
@@ -211,11 +211,12 @@ let diplomaticTreaties={};
 let aiDiplomacyProposals=[];
 let aiDiplomacyHistory=[];
 let diplomaticBlocs=[];
+let aiCollectiveHistory=[];
 let aiScenario={started:false,gunmaStep:0,lastDecisionMonth:-1};
 let influenceCampaigns=[];
 const LEGACY_SAVE_KEY="47todohuken_stage3_v1";
-function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,diplomaticPacts,diplomaticTreaties,aiDiplomacyProposals,aiDiplomacyHistory,diplomaticBlocs,aiScenario,influenceCampaigns,companyProjects}));}catch(e){console.warn("save failed",e);}}
-function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage19_v1")||localStorage.getItem("47todohuken_stage18_v1")||localStorage.getItem("47todohuken_stage17_v1")||localStorage.getItem("47todohuken_stage16_v1")||localStorage.getItem("47todohuken_stage15_v1")||localStorage.getItem("47todohuken_stage14_v1")||localStorage.getItem("47todohuken_stage13_v1")||localStorage.getItem("47todohuken_stage12_v1")||localStorage.getItem("47todohuken_stage9_v1")||localStorage.getItem("47todohuken_stage7_v1")||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.subjectOf=x.subjectOf??null;s.subjectAutonomy=Math.max(0,Math.min(100,Number(x.subjectAutonomy??45)));s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.populationMillions=x.populationMillions??s.populationMillions;s.employmentIndex=x.employmentIndex??s.employmentIndex;s.populationGrowth=x.populationGrowth??s.populationGrowth;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;s.governmentType=x.governmentType||"民主制";s.governmentApproval=x.governmentApproval??(x.publicOpinion??50);s.legitimacy=x.legitimacy??55;s.unrest=x.unrest??25;s.electionCountdown=x.electionCountdown??360;s.rulingParty=x.rulingParty||"地域協調党";s.priceIndex=x.priceIndex??100;s.taxRevenue=x.taxRevenue??0;s.unemploymentRate=x.unemploymentRate??Math.max(2,12+(58-(x.employmentIndex??58))*.45);s.livingStandard=x.livingStandard??50;s.economicNewsCooldown=x.economicNewsCooldown??0;s.economicCycle=x.economicCycle&&typeof x.economicCycle==="object"?x.economicCycle:null;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions.map(d=>({...d,morale:Math.max(0,Math.min(100,Number(d.morale??100)))})):[],localUnrest:Math.max(0,Math.min(100,Number(r.localUnrest??x.unrest??25))),resistance:r.resistance&&typeof r.resistance==="object"?{support:Math.max(0,Math.min(100,Number(r.resistance.support)||0)),sponsorId:r.resistance.sponsorId||null,monthsLeft:Math.max(0,Number(r.resistance.monthsLeft)||0)}:{support:0,sponsorId:null,monthsLeft:0},governance:r.governance&&typeof r.governance==="object"?{model:r.governance.model||"軍政",approval:Math.max(0,Math.min(100,Number(r.governance.approval??40))),autonomy:Math.max(0,Math.min(100,Number(r.governance.autonomy??10))),months:Number(r.governance.months)||0}:{model:"軍政",approval:40,autonomy:10,months:0},airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};diplomaticPacts=v.diplomaticPacts&&typeof v.diplomaticPacts==="object"?v.diplomaticPacts:{};diplomaticTreaties=v.diplomaticTreaties&&typeof v.diplomaticTreaties==="object"?v.diplomaticTreaties:{};aiDiplomacyProposals=Array.isArray(v.aiDiplomacyProposals)?v.aiDiplomacyProposals:[];aiDiplomacyHistory=Array.isArray(v.aiDiplomacyHistory)?v.aiDiplomacyHistory:[];diplomaticBlocs=Array.isArray(v.diplomaticBlocs)?v.diplomaticBlocs:[];states.forEach(x=>{x.aiStrategy=x.aiStrategy||null;x.aiStrategyChangedDay=Number(x.aiStrategyChangedDay)||0;});aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];companyProjects=Array.isArray(v.companyProjects)?v.companyProjects:[];}catch(e){console.warn(e);}}
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,diplomaticPacts,diplomaticTreaties,aiDiplomacyProposals,aiDiplomacyHistory,diplomaticBlocs,aiCollectiveHistory,aiScenario,influenceCampaigns,companyProjects}));}catch(e){console.warn("save failed",e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage20_v1")||localStorage.getItem("47todohuken_stage19_v1")||localStorage.getItem("47todohuken_stage18_v1")||localStorage.getItem("47todohuken_stage17_v1")||localStorage.getItem("47todohuken_stage16_v1")||localStorage.getItem("47todohuken_stage15_v1")||localStorage.getItem("47todohuken_stage14_v1")||localStorage.getItem("47todohuken_stage13_v1")||localStorage.getItem("47todohuken_stage12_v1")||localStorage.getItem("47todohuken_stage9_v1")||localStorage.getItem("47todohuken_stage7_v1")||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.subjectOf=x.subjectOf??null;s.subjectAutonomy=Math.max(0,Math.min(100,Number(x.subjectAutonomy??45)));s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.populationMillions=x.populationMillions??s.populationMillions;s.employmentIndex=x.employmentIndex??s.employmentIndex;s.populationGrowth=x.populationGrowth??s.populationGrowth;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;s.governmentType=x.governmentType||"民主制";s.governmentApproval=x.governmentApproval??(x.publicOpinion??50);s.legitimacy=x.legitimacy??55;s.unrest=x.unrest??25;s.electionCountdown=x.electionCountdown??360;s.rulingParty=x.rulingParty||"地域協調党";s.priceIndex=x.priceIndex??100;s.taxRevenue=x.taxRevenue??0;s.unemploymentRate=x.unemploymentRate??Math.max(2,12+(58-(x.employmentIndex??58))*.45);s.livingStandard=x.livingStandard??50;s.economicNewsCooldown=x.economicNewsCooldown??0;s.economicCycle=x.economicCycle&&typeof x.economicCycle==="object"?x.economicCycle:null;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions.map(d=>({...d,morale:Math.max(0,Math.min(100,Number(d.morale??100)))})):[],localUnrest:Math.max(0,Math.min(100,Number(r.localUnrest??x.unrest??25))),resistance:r.resistance&&typeof r.resistance==="object"?{support:Math.max(0,Math.min(100,Number(r.resistance.support)||0)),sponsorId:r.resistance.sponsorId||null,monthsLeft:Math.max(0,Number(r.resistance.monthsLeft)||0)}:{support:0,sponsorId:null,monthsLeft:0},governance:r.governance&&typeof r.governance==="object"?{model:r.governance.model||"軍政",approval:Math.max(0,Math.min(100,Number(r.governance.approval??40))),autonomy:Math.max(0,Math.min(100,Number(r.governance.autonomy??10))),months:Number(r.governance.months)||0}:{model:"軍政",approval:40,autonomy:10,months:0},airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};diplomaticPacts=v.diplomaticPacts&&typeof v.diplomaticPacts==="object"?v.diplomaticPacts:{};diplomaticTreaties=v.diplomaticTreaties&&typeof v.diplomaticTreaties==="object"?v.diplomaticTreaties:{};aiDiplomacyProposals=Array.isArray(v.aiDiplomacyProposals)?v.aiDiplomacyProposals:[];aiDiplomacyHistory=Array.isArray(v.aiDiplomacyHistory)?v.aiDiplomacyHistory:[];diplomaticBlocs=Array.isArray(v.diplomaticBlocs)?v.diplomaticBlocs:[];aiCollectiveHistory=Array.isArray(v.aiCollectiveHistory)?v.aiCollectiveHistory:[];states.forEach(x=>{x.aiStrategy=x.aiStrategy||null;x.aiStrategyChangedDay=Number(x.aiStrategyChangedDay)||0;});aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];companyProjects=Array.isArray(v.companyProjects)?v.companyProjects:[];}catch(e){console.warn(e);}}
 loadGame();
 for(const faction of states){if(!faction.aiStrategy){faction.aiStrategy=null;faction.aiStrategyChangedDay=0;}}
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
@@ -250,7 +251,7 @@ function changeGovernment(s,type,text){
  const mandate=/国民投票|選挙|議会承認|憲法改正|正統性|国民の合意/.test(text),crisis=/危機|非常事態|災害|混乱|安全保障/.test(text),explain=/説明|広報|宣伝|国民向け|理念|国家方針/.test(text),coercive=/強制|弾圧|反対派を排除|言論統制/.test(text);
  let legitimacy=Math.max(0,Math.min(100,(s.legitimacy??55)+(mandate?18:0)+(crisis?8:0)+(explain?7:0)-(coercive?15:0)));
  let backlash=Math.max(2,Math.min(65,((type==="全体主義"||type==="権威主義")?24:10)+(100-legitimacy)*.28+(coercive?18:0)-(crisis?7:0)-(mandate?10:0)-(explain?7:0)));
- s.governmentType=type;s.legitimacy=legitimacy;s.governmentApproval=Math.max(0,Math.min(100,(s.governmentApproval??50)-backlash+Math.round((legitimacy-50)*.12)));s.publicOpinion=Math.max(0,Math.min(100,(s.publicOpinion??50)-Math.round(backlash*.55)));s.unrest=Math.max(0,Math.min(100,(s.unrest??25)+Math.round(backlash*.7)));
+ s.governmentType=type;s.aiStrategyReview=true;s.aiStrategyReviewReason="政体変更";s.legitimacy=legitimacy;s.governmentApproval=Math.max(0,Math.min(100,(s.governmentApproval??50)-backlash+Math.round((legitimacy-50)*.12)));s.publicOpinion=Math.max(0,Math.min(100,(s.publicOpinion??50)-Math.round(backlash*.55)));s.unrest=Math.max(0,Math.min(100,(s.unrest??25)+Math.round(backlash*.7)));
  s.rulingParty=type==="全体主義"?"国家統合党":type==="権威主義"?"国家秩序党":type==="民主制"?"地域協調党":type==="技術官僚制"?"改革技術党":"国民改革党";
  addEvent(s.name+"で政体が「"+old+"」から「"+type+"」へ変更されました。正統性 "+legitimacy+"、国民の反応を反映。","world");
 }
@@ -410,13 +411,14 @@ const AI_STRATEGIES={
  expansion:{label:"勢力統合",description:"周辺との統合機会を重視",build:1.12,economic:.92,diplomacy:.82,expansion:1.34,stability:.88}
 };
 function aiStrategyScores(s){
- const profile=aiProfile(s),econ=prefectureEconomy(s),unrest=s.unrest??25,approval=s.governmentApproval??50;
+ const profile=aiProfile(s),econ=prefectureEconomy(s),unrest=s.unrest??25,approval=s.governmentApproval??50,price=s.priceIndex??100,jobless=s.unemploymentRate??12,cycle=s.economicCycle;
+ const recession=cycle?.type==="bust"||price>=125||jobless>=18||(s.livingStandard??50)<36;
  const power=aiPower(s),neighbors=states.filter(t=>t!==s&&t.regions.some(r=>r.ownerId===t.id)&&Math.abs(states.indexOf(t)-states.indexOf(s))<=5).length;
  return {
-  economy:profile.economy*18+(econ.economy||50)*.22+(s.unemploymentRate<9?5:0),
+  economy:profile.economy*18+(econ.economy||50)*.22+(jobless<9?5:0)+(cycle?.type==="boom"?12:0),
   diplomacy:profile.diplomacy*20+Math.max(0,65-power/120)*.18+neighbors*2,
-  stability:Math.max(0,unrest-25)*.72+Math.max(0,58-approval)*.48+(s.livingStandard<48?8:0),
-  selfReliant:(econ.agriculture||50)*.12+(econ.resources||50)*.2+(profile.defense||1)*9,
+  stability:Math.max(0,unrest-25)*.72+Math.max(0,58-approval)*.48+((s.livingStandard??50)<48?8:0)+(recession?18:0)+(s.governmentType==="全体主義"||s.governmentType==="権威主義"?3:0),
+  selfReliant:(econ.agriculture||50)*.12+(econ.resources||50)*.2+(profile.defense||1)*9+(recession?8:0)+(price>=125?8:0),
   expansion:profile.expansion*19+Math.max(0,power/120-30)*.22+(neighbors>0?5:0)-unrest*.12
  };
 }
@@ -424,14 +426,17 @@ function chooseAIStrategy(s,force=false){
  if(s.id===playerFactionId)return;
  const due=gameDay-(s.aiStrategyChangedDay||0)>=180;
  const stress=(s.unrest??25)>65||(s.governmentApproval??50)<32;
- if(!force&&s.aiStrategy&& !due&&!stress)return;
+ const regimeNow=s.governmentType||"民主制",regimeChanged=!!s.aiStrategyRegime&&s.aiStrategyRegime!==regimeNow;
+ const price=s.priceIndex??100,jobless=s.unemploymentRate??12,recession=s.economicCycle?.type==="bust"||price>=125||jobless>=18||(s.livingStandard??50)<36;
+ const urgent=!!s.aiStrategyReview||regimeChanged||recession||stress;
+ if(!force&&s.aiStrategy&&!due&&!urgent)return;
  const scores=aiStrategyScores(s),historyBias=aiHistoryAffinity(s,null);
  if(historyBias>0)scores.diplomacy+=historyBias*.08;
  const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
  const current=s.aiStrategy,top=ranked[0];
- if(current&&scores[current]!==undefined&&!force&&top[0]!==current&&top[1]<scores[current]+7)return;
- s.aiStrategy=top[0];s.aiStrategyChangedDay=gameDay;
- if(current!==s.aiStrategy&&s.regions.some(r=>r.ownerId===s.id))addEvent(s.name+"は長期国家方針を「"+AI_STRATEGIES[s.aiStrategy].label+"」へ変更しました。","world");
+ if(current&&scores[current]!==undefined&&!force&&!urgent&&top[0]!==current&&top[1]<scores[current]+7)return;
+ s.aiStrategy=top[0];s.aiStrategyChangedDay=gameDay;s.aiStrategyRegime=regimeNow;s.aiStrategyReview=false;
+ if(current!==s.aiStrategy&&s.regions.some(r=>r.ownerId===s.id)){const reason=recession?"経済環境の悪化":regimeChanged?"政体の変更":stress?"国内情勢の変化":"定期的な情勢評価";addEvent(s.name+"は"+reason+"を受け、長期国家方針を「"+AI_STRATEGIES[s.aiStrategy].label+"」へ変更しました。","world");}
 }
 function strategyProfile(s){return AI_STRATEGIES[s.aiStrategy]||AI_STRATEGIES[Object.keys(AI_STRATEGIES)[0]];}
 function aiHistoryAffinity(a,b){
@@ -521,7 +526,7 @@ function aiShouldAccept(a,b,action){
  if(action==="independence")return a.subjectOf===b.id&&score>=70&&Math.random()<.5;
  return false;
 }
-function aiActionLabel(a){return({alliance:"同盟",economic:"経済協力",ceasefire:"停戦",peace:"和平",autonomy:"自治権拡大",independence:"独立承認",bloc:"多国間協調ブロック参加"})[a]||"外交協議";}
+function aiActionLabel(a){return({alliance:"同盟",economic:"経済協力",ceasefire:"停戦",peace:"和平",autonomy:"自治権拡大",independence:"独立承認",bloc:"多国間協調ブロック参加",collective:"共同政策協力"})[a]||"外交協議";}
 function createAIProposal(from,to,action,reason){
  if(!from||!to||from.id===to.id||aiDiplomacyProposals.some(p=>p.fromId===from.id&&p.toId===to.id&&p.action===action))return false;
  aiDiplomacyProposals.unshift({id:"AIP"+gameDay+"-"+from.id+"-"+to.id+"-"+action,fromId:from.id,toId:to.id,action,reason,day:gameDay,expires:gameDay+90});
@@ -529,18 +534,67 @@ function createAIProposal(from,to,action,reason){
  if(to.id===playerFactionId)addEvent(from.name+"から「"+aiActionLabel(action)+"」の外交提案が届きました。","world");
  return true;
 }
+
+function collectiveProposalForBloc(bloc,player){
+ const members=(bloc.memberIds||[]).map(factionFor).filter(x=>x&&x.id!==player.id&&x.regions.some(r=>r.ownerId===x.id));
+ if(members.length<2||bloc.memberIds.includes(player.id))return null;
+ const avg=key=>members.reduce((n,x)=>n+(Number(x[key])||0),0)/members.length;
+ const price=avg("priceIndex"),jobless=avg("unemploymentRate"),unrest=avg("unrest"),approval=avg("governmentApproval"),living=avg("livingStandard");
+ if(jobless>=14||price>=120||living<40)return{kind:"economic",reason:"参加勢力で雇用・物価・生活水準への懸念が強まっています。経済協力と供給・雇用対策を共同で進めることを求めます。"};
+ if(unrest>=55||approval<=42)return{kind:"stability",reason:"複数の参加勢力で国内の不安定さが増しています。生活支援・地域対話・制度協力を共同で進めることを求めます。"};
+ const selfReliant=members.filter(x=>x.aiStrategy==="selfReliant").length;
+ if(selfReliant>=Math.ceil(members.length/2))return{kind:"resource",reason:"参加勢力の多くが地域資源と供給網の安定を重視しています。農産物・資源・産業面の相互協力を求めます。"};
+ if(bloc.focus==="経済・資源協力")return{kind:"economic",reason:"外交ブロックの協力方針に基づき、経済・資源面の連携を提案します。"};
+ return{kind:"stability",reason:"地域全体の安定と継続的な協議のため、共同政策の実施を提案します。"};
+}
+function runCollectiveDiplomacy(){
+ const player=factionFor(playerFactionId);if(!player)return;
+ for(const bloc of diplomaticBlocs){
+  if(bloc.memberIds.includes(player.id))continue;
+  if(gameDay-(bloc.lastCollectiveProposalDay||0)<150)continue;
+  if(aiDiplomacyProposals.some(p=>p.toId===player.id&&p.action==="collective"&&p.blocId===bloc.id))continue;
+  const proposal=collectiveProposalForBloc(bloc,player);if(!proposal)continue;
+  const severity=proposal.kind==="economic"?Math.max(0,(player.unemploymentRate??12)-10)+(player.priceIndex??100>115?8:0):proposal.kind==="stability"?Math.max(0,(player.unrest??25)-35):4;
+  const chance=Math.min(.72,.22+severity*.025);
+  if(Math.random()>chance)continue;
+  const members=bloc.memberIds.map(factionFor).filter(x=>x&&x.id!==player.id);
+  if(members.length<2)continue;
+  const lead=members[0];bloc.lastCollectiveProposalDay=gameDay;
+  aiDiplomacyProposals.unshift({id:"AICOL"+gameDay+"-"+bloc.id,fromId:lead.id,toId:player.id,action:"collective",collectiveKind:proposal.kind,members:members.map(x=>x.id),blocId:bloc.id,blocName:bloc.name,reason:proposal.reason,day:gameDay,expires:gameDay+120});
+  addEvent(bloc.name+"の複数勢力から共同政策の要請が届きました。","world");
+ }
+}
+function resolveCollectiveProposal(p,player,accept){
+ const members=(p.members||[]).map(factionFor).filter(x=>x&&x.id!==player.id);
+ if(accept){
+  const cost=p.collectiveKind==="economic"?8:5;
+  player.treasury=Math.max(0,(player.treasury||0)-cost);
+  for(const other of members){const pact=getPact(player,other);setPact(player,other,{economic:true,trust:Math.min(100,pact.trust+7)});}
+  if(p.collectiveKind==="economic"){player.industry=Math.min(100,(player.industry||50)+2);player.employmentIndex=Math.min(100,(player.employmentIndex??58)+2);player.livingStandard=Math.min(100,(player.livingStandard??50)+2);player.unemploymentRate=Math.max(2,(player.unemploymentRate??12)-1);}
+  else if(p.collectiveKind==="stability"){player.governmentApproval=Math.min(100,(player.governmentApproval??50)+3);player.publicOpinion=Math.min(100,(player.publicOpinion??50)+3);player.unrest=Math.max(0,(player.unrest??25)-3);}
+  else{player.industry=Math.min(100,(player.industry||50)+1);player.livingStandard=Math.min(100,(player.livingStandard??50)+1);}
+  aiCollectiveHistory.unshift({day:gameDay,bloc:p.blocName,members:p.members||[],accepted:true,kind:p.collectiveKind});
+  addEvent(player.name+"は"+p.blocName+"からの共同政策要請を受諾し、参加勢力との協力を強化しました。","world");
+ }else{
+  for(const other of members){const pact=getPact(player,other);setPact(player,other,{trust:Math.max(0,pact.trust-3)});}
+  aiCollectiveHistory.unshift({day:gameDay,bloc:p.blocName,members:p.members||[],accepted:false,kind:p.collectiveKind});
+  addEvent(player.name+"は"+p.blocName+"からの共同政策要請を見送りました。","world");
+ }
+ aiCollectiveHistory=aiCollectiveHistory.slice(0,30);
+}
+
 function answerAIProposal(id,accept){
  const p=aiDiplomacyProposals.find(x=>x.id===id);if(!p||p.toId!==playerFactionId)return;
  const from=factionFor(p.fromId),to=factionFor(p.toId);if(!from||!to)return;
- if(accept){if(p.action==="bloc"){acceptBlocProposal(p,to);}else if(!aiDiplomacyAction(to,from,p.action)){alert("現在の関係では、この提案を実行できません。");return;}else{addEvent(to.name+"が"+from.name+"からの「"+aiActionLabel(p.action)+"」提案を受諾しました。","world");}}
- else{const pact=getPact(from,to);setPact(from,to,{trust:Math.max(0,pact.trust-5)});addEvent(to.name+"が"+from.name+"からの「"+aiActionLabel(p.action)+"」提案を拒否しました。","world");}
+ if(accept){if(p.action==="bloc"){acceptBlocProposal(p,to);}else if(p.action==="collective"){resolveCollectiveProposal(p,to,true);}else if(!aiDiplomacyAction(to,from,p.action)){alert("現在の関係では、この提案を実行できません。");return;}else{addEvent(to.name+"が"+from.name+"からの「"+aiActionLabel(p.action)+"」提案を受諾しました。","world");}}
+ else{if(p.action==="collective"){resolveCollectiveProposal(p,to,false);}else{const pact=getPact(from,to);setPact(from,to,{trust:Math.max(0,pact.trust-5)});}addEvent(to.name+"が"+(p.action==="collective"?(p.blocName||"複数勢力"):"")+ "からの「"+aiActionLabel(p.action)+"」提案を拒否しました。","world");}
  aiDiplomacyProposals=aiDiplomacyProposals.filter(x=>x.id!==id);aiDiplomacyHistory.unshift({day:gameDay,from:from.name,to:to.name,action:p.action,accepted:!!accept});aiDiplomacyHistory=aiDiplomacyHistory.slice(0,40);
  saveGame();renderDetail();
 }
 function aiProposalPanelHTML(){
  const incoming=aiDiplomacyProposals.filter(p=>p.toId===playerFactionId&&p.expires>=gameDay);
  if(!incoming.length)return '<div class="muted">現在、AI勢力からの新しい外交提案はありません。</div>';
- return incoming.map(p=>{const from=factionFor(p.fromId),heading=p.action==="bloc"?(p.blocName||"外交ブロック")+"からの共同提案":((from&&from.name)||"不明な勢力")+"からの提案："+aiActionLabel(p.action);return '<div class="region"><div><b>'+heading+'</b><small>'+p.reason+' ／ 提案日 '+fmtDateFromDay(p.day)+'</small></div><button data-ai-accept="'+p.id+'">受諾</button> <button data-ai-reject="'+p.id+'">拒否</button></div>';}).join("");
+ return incoming.map(p=>{const from=factionFor(p.fromId),heading=p.action==="collective"?(p.blocName||"複数勢力")+"からの共同政策要請":p.action==="bloc"?(p.blocName||"外交ブロック")+"からの共同提案":((from&&from.name)||"不明な勢力")+"からの提案："+aiActionLabel(p.action);return '<div class="region"><div><b>'+heading+'</b><small>'+p.reason+' ／ 提案日 '+fmtDateFromDay(p.day)+'</small></div><button data-ai-accept="'+p.id+'">受諾</button> <button data-ai-reject="'+p.id+'">拒否</button></div>';}).join("");
 }
 function runAIDiplomacy(){
  aiDiplomacyProposals=aiDiplomacyProposals.filter(p=>p.expires>=gameDay&&factionFor(p.fromId)&&factionFor(p.toId));
@@ -763,7 +817,7 @@ function publicMoodEffect(s){
 function aiMonthlyDecisions(){
  resolveInfluenceMonth();updateDomesticPolitics();processResistanceAndSurrenders();updateOccupationGovernance();processDiplomaticPacts();processDiplomaticTreaties();
  const month=Math.floor(gameDay/30);if(month===aiScenario.lastDecisionMonth)return;aiScenario.lastDecisionMonth=month;
- updateAIStrategies();updateAIDiplomaticBlocs();aiConsolidate();aiDiplomacy();runAIDiplomacy();
+ updateAIStrategies();updateAIDiplomaticBlocs();runCollectiveDiplomacy();aiConsolidate();aiDiplomacy();runAIDiplomacy();
  for(const s of states){if(s.id===playerFactionId)continue;
   const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
   if(!owned.length)continue;
@@ -989,7 +1043,7 @@ function renderDetail(){
  document.getElementById("detail").innerHTML=
  '<div class="statgrid"><div class="stat"><span class="muted">支配地域</span><b>'+t.regions+'</b></div><div class="stat"><span class="muted">師団数</span><b>'+t.divisions+'</b></div><div class="stat"><span class="muted">兵員合計</span><b>'+t.army.toLocaleString("ja-JP")+'</b></div><div class="stat"><span class="muted">艦艇・航空機</span><b>'+t.navy+' / '+t.air+'</b></div></div>'+
  '<label class="field">勢力名<input id="prefName" value="'+s.name.replace(/"/g,"&quot;")+'"></label><label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"></div></label><label class="field">プレイヤーとの関係<select id="factionRelation"><option value="neutral" '+(s.relation==="neutral"?"selected":"")+'>中立</option><option value="ally" '+(s.relation==="ally"?"selected":"")+'>同盟国</option><option value="subject" '+(s.relation==="subject"?"selected":"")+'>従属国</option></select></label><button id="savePref">勢力設定を保存</button>'+
- diplomacySummary(s)+diplomacyTreatySummary(s)+'<div class="region"><div><b>長期国家方針</b><small>'+(s.id===playerFactionId?"プレイヤー運営":((AI_STRATEGIES[s.aiStrategy]||{label:"方針選定中"}).label+" ／ "+((AI_STRATEGIES[s.aiStrategy]||{}).description||""))) +' ／ 外交ブロック：'+blocLabel(blocFor(s.id))+'</small></div></div><div style="border-top:1px solid #cdb88f;margin-top:12px;padding-top:10px"><b>AIから届いた外交提案</b>'+aiProposalPanelHTML()+'</div><div style="border-top:1px solid #cdb88f;margin-top:12px;padding-top:10px"><b>外交・同盟・属国</b><p class="muted">同盟・経済協力を結ぶと共同政策を実行できます。関係が悪化すると協定は解消される場合があります。</p><button id="diplomacyAlliance">同盟を提案</button> <button id="diplomacyEconomic">経済協力</button> <button id="diplomacyJoint">共同政策</button> <button id="diplomacyDefense">共同防衛協定</button> <button id="diplomacyAutonomy">自治権拡大</button> <button id="diplomacyIndependence">独立承認</button></div><div style="margin-top:10px"><b>停戦・和平</b><p class="muted">停戦中は陸上戦・航空戦・海上戦が制限されます。和平後は占領地域の返還や復興支援を実行できます。</p><button id="offerCeasefire">停戦を提案</button> <button id="offerPeace">和平を提案</button> <button id="returnTerritory">占領地域を返還</button> <button id="recoverySupport">復興支援</button> <button id="breakPeace">協定を破棄</button></div><h3 style="font:700 15px serif;margin-top:18px">6つの地域</h3><div class="region-list">'+s.regions.map((x,i)=>'<div class="region" style="border-left:5px solid '+(factionFor(x.ownerId)?.color||s.color)+'"><div><b>'+x.label+'</b><small>支配：'+(factionFor(x.ownerId)?.name||"不明")+' ／ 図形 '+counts[i]+'件 ／ 師団 '+(x.divisions||[]).length+'個</small></div><button data-region="'+i+'">管理</button></div>').join("")+'</div>'+
+ diplomacySummary(s)+diplomacyTreatySummary(s)+'<div class="region"><div><b>長期国家方針</b><small>'+(s.id===playerFactionId?"プレイヤー運営":((AI_STRATEGIES[s.aiStrategy]||{label:"方針選定中"}).label+" ／ "+((AI_STRATEGIES[s.aiStrategy]||{}).description||""))) +' ／ 政体：'+(s.governmentType||"民主制")+' ／ 外交ブロック：'+blocLabel(blocFor(s.id))+'</small></div></div><div style="border-top:1px solid #cdb88f;margin-top:12px;padding-top:10px"><b>AIから届いた外交提案</b>'+aiProposalPanelHTML()+'</div><div style="border-top:1px solid #cdb88f;margin-top:12px;padding-top:10px"><b>外交・同盟・属国</b><p class="muted">同盟・経済協力を結ぶと共同政策を実行できます。関係が悪化すると協定は解消される場合があります。</p><button id="diplomacyAlliance">同盟を提案</button> <button id="diplomacyEconomic">経済協力</button> <button id="diplomacyJoint">共同政策</button> <button id="diplomacyDefense">共同防衛協定</button> <button id="diplomacyAutonomy">自治権拡大</button> <button id="diplomacyIndependence">独立承認</button></div><div style="margin-top:10px"><b>停戦・和平</b><p class="muted">停戦中は陸上戦・航空戦・海上戦が制限されます。和平後は占領地域の返還や復興支援を実行できます。</p><button id="offerCeasefire">停戦を提案</button> <button id="offerPeace">和平を提案</button> <button id="returnTerritory">占領地域を返還</button> <button id="recoverySupport">復興支援</button> <button id="breakPeace">協定を破棄</button></div><h3 style="font:700 15px serif;margin-top:18px">6つの地域</h3><div class="region-list">'+s.regions.map((x,i)=>'<div class="region" style="border-left:5px solid '+(factionFor(x.ownerId)?.color||s.color)+'"><div><b>'+x.label+'</b><small>支配：'+(factionFor(x.ownerId)?.name||"不明")+' ／ 図形 '+counts[i]+'件 ／ 師団 '+(x.divisions||[]).length+'個</small></div><button data-region="'+i+'">管理</button></div>').join("")+'</div>'+
  '<div style="border-top:1px solid #cdb88f;margin-top:14px;padding-top:12px"><b>選択地域：'+r.label+'</b><label class="field">地域名<input id="regionName" value="'+r.label.replace(/"/g,"&quot;")+'"></label><label class="field">支配勢力<select id="regionOwner">'+opts+'</select></label>'+
  '<div class="statgrid"><div class="stat"><span class="muted">人口指標</span><b>'+r.population+'</b></div><div class="stat"><span class="muted">経済指標</span><b>'+r.economy+'</b></div><div class="stat"><span class="muted">治安指標</span><b>'+r.stability+'</b></div></div>'+
  '<h3 style="font:700 14px serif">師団配置</h3><div class="region"><div><b>占領・抵抗状況</b><small>地域不満度 '+Math.round(r.localUnrest??25)+' ／ 抵抗運動 '+Math.round(r.resistance?.support??0)+' ／ 接触国 '+(factionFor(r.resistance?.sponsorId)?.name||"なし")+' ／ 孤立度 '+regionIsolationLevel(r)+'</small></div></div>'+(r.ownerId!==s.id?'<div class="region"><div><b>占領統治・地域再統合</b><small>統治方式：'+ensureRegionalGovernance(r).model+' ／ 住民支持：'+Math.round(ensureRegionalGovernance(r).approval)+' ／ 自治度：'+Math.round(ensureRegionalGovernance(r).autonomy)+' ／ 統治期間：'+ensureRegionalGovernance(r).months+'か月</small></div></div><button id="occupationAutonomy">自治政府を設置</button> <button id="occupationRebuild">復興支援</button> <button id="occupationIntegrate">統合行政を整備</button>':'')+divisions+'<button id="addDivision">＋ 師団を編成</button><div id="divisionEditor"></div>'+'<div id="fleetSection">'+renderFleetSection(r)+'</div>'+renderPolicySection(s)+

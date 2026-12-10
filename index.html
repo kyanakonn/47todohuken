@@ -104,10 +104,13 @@ let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionI
 let gameDay=0;
 let eventLog=[];
 let activeMoves=[];
-const SAVE_KEY="47todohuken_stage6_v1";
+const SAVE_KEY="47todohuken_stage7_v1";
+let playerPolicies=[];
+let diplomacy={};
+let aiScenario={started:false,gunmaStep:0,lastDecisionMonth:-1};
 const LEGACY_SAVE_KEY="47todohuken_stage3_v1";
-function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves}));}catch(e){console.warn("save failed",e);}}
-function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];}catch(e){console.warn(e);}}
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,aiScenario}));}catch(e){console.warn("save failed",e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;}catch(e){console.warn(e);}}
 loadGame();
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
 const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
@@ -128,7 +131,26 @@ function coastalRegion(region){return COASTAL_PREFS.has(states.find(s=>s.regions
 function unitPower(u,kind){const base=kind==="air"?1.0:1.25;return u.count*base*(1+(u.experience-1)*.12)*(1+(u.quality-1)*.14);}
 function fmtDate(){const d=new Date(Date.UTC(2026,3,1+gameDay));return d.getUTCFullYear()+"年"+(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日";}
 function completeProduction(){for(const s of states)for(const r of s.regions){r.production=(r.production||[]).filter(q=>{q.remainingDays-=1;if(q.remainingDays<=0){const list=q.kind==="air"?r.airUnits:r.navalUnits;const found=list.find(u=>u.name===q.name&&u.quality===q.quality&&u.experience===1);if(found)found.count+=q.count;else list.push({id:"U"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:q.name,count:q.count,quality:q.quality,experience:1});return false;}return true;});}}
-function addEvent(message){eventLog.unshift({day:gameDay,message});eventLog=eventLog.slice(0,30);}
+function addEvent(message,kind="general"){
+ const player=playerFactionId?factionFor(playerFactionId):null;
+ const policyTerms=playerPolicies.flatMap(p=>p.keywords||[]);
+ const related=!!player&&message.includes(player.name);
+ const policyMatch=policyTerms.some(k=>k&&message.toLowerCase().includes(k.toLowerCase()));
+ const major=kind==="world"||kind==="policy";
+ if(!major&&!related&&!policyMatch)return;
+ eventLog.unshift({day:gameDay,message,kind:major?kind:"related"});eventLog=eventLog.slice(0,30);
+}
+function policyKeywords(text){return [...new Set((text.match(/[一-龠々ぁ-んァ-ヶA-Za-z0-9]{2,}/g)||[]).filter(x=>!["する","して","ください","方針","政策","強化","優先"].includes(x)))].slice(0,12);}
+function submitPolicy(){
+ const box=document.getElementById("policyInput"),value=(box?.value||"").trim();if(!value)return;
+ const keywords=policyKeywords(value);playerPolicies.unshift({text:value,keywords,day:gameDay});playerPolicies=playerPolicies.slice(0,20);
+ const s=playerFactionId?factionFor(playerFactionId):null;
+ addEvent((s?s.name+"が":"プレイヤーが")+"新方針を発表：「"+value+"」","policy");
+ if(/同盟|協調|連携|友好/.test(value))addEvent("外交方針を受け、周辺勢力が協調の可能性を検討し始めました。","world");
+ if(/経済|産業|雇用|観光|交通|教育|研究|福祉/.test(value))addEvent("政策を受け、関連分野の投資・制度調整が始まりました。","policy");
+ if(/群馬|栃木|長野|埼玉|東京|関東/.test(value))addEvent("関東の各勢力がプレイヤーの地域政策を注視しています。","world");
+ box.value="";saveGame();renderDetail();
+}
 function allFactionUnits(s){const out=[];for(const st of states)for(const r of st.regions)if(r.ownerId===s.id){for(const d of r.divisions||[])out.push({unit:d,type:"division"});for(const u of r.airUnits||[])out.push({unit:u,type:"air"});for(const u of r.navalUnits||[])out.push({unit:u,type:"naval"});}return out;}
 function modifyUnitLevels(unit,field,delta){unit[field]=Math.max(1,Math.min(5,(Number(unit[field])||1)+delta));}
 function applyPolicy(kind){
@@ -145,7 +167,71 @@ function triggerReadinessEvent(s){
  if(x.unit[field]!==before)addEvent(s.name+"："+(x.type==="division"?"師団":x.type==="air"?"航空部隊":"艦艇")+"の"+(field==="experience"?"練度":"品質")+"に関するイベント（"+(delta>0?"向上":"低下")+"）。");
 }
 function processMoves(){for(let i=activeMoves.length-1;i>=0;i--){const m=activeMoves[i];m.daysLeft--;if(m.daysLeft<=0){const from=factionFor(m.fromFaction)?.regions[m.fromIndex],to=factionFor(m.toFaction)?.regions[m.toIndex];if(from&&to){const ix=from.divisions.findIndex(d=>d.id===m.divisionId);if(ix>=0){const d=from.divisions.splice(ix,1)[0];delete d.moving;to.divisions.push(d);addEvent(d.name+"が"+to.label+"へ到着しました。");}}activeMoves.splice(i,1);}}}
-function advanceDays(days){for(let i=0;i<days;i++){gameDay++;completeProduction();processMoves();if(Math.random()<.012){const candidates=states.filter(s=>allFactionUnits(s).length);if(candidates.length)triggerReadinessEvent(candidates[Math.floor(Math.random()*candidates.length)]);}}document.getElementById("dateLabel").textContent=fmtDate();document.getElementById("mapDate").textContent=fmtDate();saveGame();refreshDivisions();renderDetail();}
+function advanceDays(days){for(let i=0;i<days;i++){gameDay++;completeProduction();processMoves();if(gameDay%30===0)aiMonthlyDecisions();if(Math.random()<.012){const candidates=states.filter(s=>allFactionUnits(s).length);if(candidates.length)triggerReadinessEvent(candidates[Math.floor(Math.random()*candidates.length)]);}}document.getElementById("dateLabel").textContent=fmtDate();document.getElementById("mapDate").textContent=fmtDate();saveGame();refreshDivisions();renderList();renderDetail();}
+const KANTO=["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"];
+function aiRelation(a,b){return diplomacy[[a.id,b.id].sort().join("-")]||"neutral";}
+function setAIRelation(a,b,rel){diplomacy[[a.id,b.id].sort().join("-")]=rel;}
+function aiPower(s){return allFactionUnits(s).reduce((n,x)=>n+(x.type==="division"?divisionPower(x.unit):unitPower(x.unit,x.type)),0);}
+function aiRegionPower(s){return s.regions.filter(r=>r.ownerId===s.id).reduce((n,r)=>n+(r.divisions||[]).reduce((v,d)=>v+divisionPower(d),0),0);}
+function aiBuild(s){
+ const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
+ if(!owned.length||s.treasury<8)return false;
+ const r=owned.sort((a,b)=>(a.divisions||[]).length-(b.divisions||[]).length)[0];
+ if((r.divisions||[]).length>=2)return false;
+ r.divisions.push({id:"AI"+s.id+"-"+gameDay+"-"+r.divisions.length,name:s.name+"防衛隊"+(r.divisions.length+1),personnel:6500+Math.round(r.economy*45),experience:2,equipment:2});
+ s.treasury-=8;return true;
+}
+function aiConsolidate(){
+ const gunma=factionFor("10"),tochigi=factionFor("09"),nagano=factionFor("20"),tokyo=factionFor("13");
+ if(!aiScenario.started){
+  aiScenario.started=true;gunma.name="グンマー帝国";gunma.color="#a94b38";
+  for(const r of gunma.regions)if(!r.divisions.length)r.divisions.push({id:"GUNMA-"+r.id,name:"帝国防衛隊",personnel:9000,experience:3,equipment:2});
+  addEvent("群馬県が「グンマー帝国」の建国を宣言。関東北部の政治情勢が大きく変化しました。","world");
+ }
+ if(aiScenario.gunmaStep===0){
+  const target=tochigi.regions.find(r=>r.ownerId===tochigi.id),source=gunma.regions.find(r=>r.ownerId===gunma.id&&r.divisions.length);
+  if(target&&source){target.ownerId=gunma.id;target.divisions=[];aiScenario.gunmaStep=1;addEvent("グンマー帝国が栃木との境界地域を統合し、北関東の勢力図が変化しました。","world");}
+ }else if(aiScenario.gunmaStep===1){
+  if(nagano.regions.some(r=>r.ownerId===nagano.id)){
+   setAIRelation(gunma,nagano,"subject");nagano.relation="subject";aiScenario.gunmaStep=2;
+   addEvent("長野がグンマー帝国との協定を受け入れ、自治を残す従属関係に入りました。","world");
+  }
+ }else if(aiScenario.gunmaStep===2){
+  const target=states.find(s=>s.originalName==="埼玉県");
+  if(target&&target.regions.some(r=>r.ownerId===target.id)){const r=target.regions.find(x=>x.ownerId===target.id);r.ownerId=gunma.id;r.divisions=[];aiScenario.gunmaStep=3;addEvent("グンマー帝国と埼玉の間で緊張が高まり、境界地域の支配が移りました。","world");}
+ }else if(aiScenario.gunmaStep===3){
+  const r=tokyo.regions.find(x=>x.ownerId===tokyo.id);
+  if(r){r.ownerId=gunma.id;r.divisions=[];aiScenario.gunmaStep=4;addEvent("グンマー帝国の影響が東京圏に及び、首都圏の政治秩序が揺らいでいます。","world");}
+ }
+}
+function aiDiplomacy(){
+ const tokyo=factionFor("13"),gunma=factionFor("10");
+ for(const name of KANTO){const other=states.find(s=>s.originalName===name);if(!other||other===tokyo||other===gunma&&aiScenario.gunmaStep>=3)continue;
+  if(aiRelation(tokyo,other)!=="ally"){setAIRelation(tokyo,other,"ally");addEvent("東京都が"+other.name+"と相互協力協定を締結。関東の連携が強まりました。","world");}
+ }
+ for(const s of states){if(s===tokyo||s===gunma||s===factionFor(playerFactionId))continue;
+  const nearby=KANTO.includes(s.originalName),sameRegion=states.some(x=>x!==s&&x.originalName!==s.originalName&&Math.abs(states.indexOf(x)-states.indexOf(s))<=1&&aiRelation(s,x)==="ally");
+  if(nearby&&Math.random()<.08&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
+ }
+}
+function aiMonthlyDecisions(){
+ const month=Math.floor(gameDay/30);if(month===aiScenario.lastDecisionMonth)return;aiScenario.lastDecisionMonth=month;
+ aiConsolidate();aiDiplomacy();
+ for(const s of states){if(s.id===playerFactionId)continue;
+  const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
+  if(!owned.length)continue;
+  s.treasury=Math.min(200,s.treasury+Math.max(2,Math.round(owned.reduce((n,r)=>n+r.economy,0)/100)));
+  if(Math.random()<.78)aiBuild(s);
+  // AI chooses cooperation when threatened or weak; expansion only when it judges the balance favorable.
+  const candidates=states.filter(t=>t!==s&&t.id!==playerFactionId&&t.regions.some(r=>r.ownerId===t.id));
+  const target=candidates.find(t=>Math.abs(states.indexOf(t)-states.indexOf(s))<=2&&aiRelation(s,t)!=="ally");
+  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&Math.random()<.12){
+   const tr=target.regions.find(r=>r.ownerId===target.id),sr=owned.find(r=>(r.divisions||[]).length);
+   if(tr&&sr&&sr.divisions.length){tr.ownerId=s.id;tr.divisions=[];addEvent(s.name+"が周辺地域との統合を進め、"+tr.label+"の行政権を獲得しました。","world");}
+  }
+ }
+}
+
 function productionDays(kind,count,quality=1){const batch=kind==="air"?180:730,capacity=kind==="air"?4:2;return Math.ceil(batch*Math.ceil(Math.max(1,count)/capacity)*(1+.12*(Math.max(1,quality)-1)));}
 function startProduction(kind){const r=states[selected].regions[selectedRegion],count=Math.max(1,Math.min(100,Number(document.getElementById("prodCount").value)||1)),quality=Math.max(1,Math.min(5,Number(document.getElementById("prodQuality").value)||1)),name=kind==="air"?"航空機":"艦艇",days=productionDays(kind,count,quality);r.production.push({id:"P"+Date.now().toString(36),kind,name,count,quality,experience:1,totalDays:days,remainingDays:days});saveGame();renderDetail();}
 function regionCenter(pref,index){if(!regionData)return null;const fs=regionData.features.filter(f=>f.properties.prefecture===pref&&f.properties.region_index===index);if(!fs.length)return null;return L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds().getCenter();}
@@ -186,7 +272,7 @@ function applyLoss(list,loss){let left=loss;for(const u of list){const n=Math.mi
 function fmtDateAt(day){const d=new Date(Date.UTC(2026,3,1+day));return d.getUTCFullYear()+"年"+(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日";}
 function renderPolicySection(s){
  const recent=eventLog.slice(0,6).map(e=>'<div class="region"><div><b>'+e.message+'</b><small>'+fmtDateAt(e.day)+'</small></div></div>').join("")||'<p class="muted">まだイベントはありません。</p>';
- return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・部隊育成イベント</h3><p class="muted">政策は勢力全体の師団・航空機・艦艇に作用します。イベントでは練度や品質が上下する場合があります。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。訓練は練度、近代化は師団の兵器品質・航空機/艦艇の品質を向上させます。</p><b>最近のイベント</b>'+recent;
+ return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・ニュース</h3><label class="field">新しい方針<textarea id="policyInput" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)" placeholder="例：周辺県との経済協力を優先し、交通網と教育に投資する"></textarea></label><button id="submitPolicy">方針を発表</button><p class="muted">方針はAIの外交・政策判断に影響します。ニュースには方針関連と世界規模の重要事件を優先して掲載します。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。</p><b>ニュース（最新6件）</b>'+recent;
 }
 function renderFleetSection(r){const air=(r.airUnits||[]).map(u=>'<div class="region"><div><b>'+u.name+'</b><small>'+u.count+'機｜練度Lv.'+u.experience+'｜品質Lv.'+u.quality+'｜戦力 '+Math.round(unitPower(u,"air"))+'</small></div><button data-unit-edit="'+u.id+'" data-kind="air">編集</button></div>').join("")||'<p class="muted">航空機部隊なし</p>';const sea=(r.navalUnits||[]).map(u=>'<div class="region"><div><b>'+u.name+'</b><small>'+u.count+'隻｜練度Lv.'+u.experience+'｜品質Lv.'+u.quality+'｜戦力 '+Math.round(unitPower(u,"naval"))+'</small></div><button data-unit-edit="'+u.id+'" data-kind="naval">編集</button></div>').join("")||'<p class="muted">艦艇部隊なし</p>';const queue=(r.production||[]).map(q=>'<div class="region"><div><b>'+q.name+' '+q.count+(q.kind==="air"?"機":"隻")+'</b><small>品質Lv.'+q.quality+'｜残り '+q.remainingDays+'日</small></div></div>').join("")||'<p class="muted">製造中の部隊なし</p>';return '<h3 style="font:700 14px serif;margin-top:16px">航空機・艦艇管理</h3><b>航空機</b>'+air+'<b>艦艇</b>'+sea+'<label class="field">製造数<input id="prodCount" type="number" min="1" max="100" value="1"></label><label class="field">製造品質レベル（1〜5）<input id="prodQuality" type="number" min="1" max="5" value="2"></label><button id="buildAir">航空機を製造</button> <button id="buildNaval">艦艇を製造</button><p class="muted">標準製造期間の目安：航空機 約180日/4機、艦艇 約730日/2隻。数量はロット単位で期間が加算され、品質が高いほど製造期間も長くなります。</p><b>製造キュー</b>'+queue+'<div class="region"><div><b>ゲーム内日付</b><small>'+fmtDate()+'</small></div><button id="advance30">30日進める</button></div><div class="region"><div><b>時間進行</b><small>製造完了・日付更新</small></div><button id="advance180">180日進める</button></div>';}
 
@@ -224,7 +310,7 @@ function renderDetail(){
  document.getElementById("landingSupport").onclick=()=>{const t=battleTarget();if(t)resolveLandBattle(t,true);};
  document.getElementById("saveRegion").onclick=()=>{r.label=document.getElementById("regionName").value.trim()||r.label;r.ownerId=document.getElementById("regionOwner").value;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();};
  document.getElementById("addDivision").onclick=addDivision;
- document.getElementById("policyTraining").onclick=()=>applyPolicy("training");document.getElementById("policyModern").onclick=()=>applyPolicy("modern");
+ document.getElementById("submitPolicy").onclick=submitPolicy;document.getElementById("policyTraining").onclick=()=>applyPolicy("training");document.getElementById("policyModern").onclick=()=>applyPolicy("modern");
  document.getElementById("buildAir").onclick=()=>startProduction("air");
  document.getElementById("buildNaval").onclick=()=>startProduction("naval");
  document.getElementById("advance30").onclick=()=>advanceDays(30);
@@ -234,7 +320,7 @@ function renderDetail(){
  document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>selectRegion(Number(b.dataset.region)));
  document.querySelectorAll("[data-div]").forEach(b=>b.onclick=()=>{const d=(r.divisions||[]).find(x=>x.id===b.dataset.div);if(!d)return;document.getElementById("divisionEditor").innerHTML='<label class="field">師団名<input id="divName" value="'+d.name.replace(/"/g,"&quot;")+'"></label><label class="field">兵員数<input id="divPersonnel" type="number" min="100" max="100000" step="100" value="'+d.personnel+'"></label><label class="field">練度レベル（1〜5）<input id="divExperience" type="number" min="1" max="5" value="'+d.experience+'"></label><label class="field">兵器品質レベル（1〜5）<input id="divEquipment" type="number" min="1" max="5" value="'+d.equipment+'"></label><div class="stat">算出戦闘力<b>'+Math.round(divisionPower(d)).toLocaleString("ja-JP")+'</b></div><button id="saveDivision">師団情報を保存</button><button id="removeDivision">解散</button><button id="testBattle">仮想戦闘力を確認</button><p id="battleResult" class="muted"></p>';document.getElementById("saveDivision").onclick=()=>{d.name=document.getElementById("divName").value.trim()||d.name;d.personnel=Math.max(100,Math.min(100000,Number(document.getElementById("divPersonnel").value)||100));d.experience=Math.max(1,Math.min(5,Number(document.getElementById("divExperience").value)||1));d.equipment=Math.max(1,Math.min(5,Number(document.getElementById("divEquipment").value)||1));saveGame();renderDetail();refreshDivisions();};document.getElementById("removeDivision").onclick=()=>{r.divisions=r.divisions.filter(x=>x.id!==d.id);saveGame();renderDetail();refreshDivisions();};document.getElementById("testBattle").onclick=()=>{document.getElementById("battleResult").textContent="この師団のゲーム内戦闘力："+Math.round(divisionPower(d)).toLocaleString("ja-JP")+"（兵員×練度補正×兵器品質補正）。対戦相手との勝敗判定は次の戦闘工程で接続します。";};});
 }
-function choosePlayer(){const a=prompt("プレイヤーとして操作する都道府県名を入力してください（例：千葉県）");if(!a)return;const n=a.endsWith("県")||a.endsWith("府")||a.endsWith("都")?a:a+"県",s=states.find(x=>x.name===n||x.originalName===n);if(!s){alert("都道府県名を確認してください。");return;}playerFactionId=s.id;s.relation="neutral";saveGame();document.getElementById("startBtn").textContent="プレイヤー："+s.name;renderDetail();refreshDivisions();}
+function choosePlayer(){const a=prompt("プレイヤーとして操作する都道府県名を入力してください（例：千葉県）");if(!a)return;const n=a.endsWith("県")||a.endsWith("府")||a.endsWith("都")?a:a+"県",s=states.find(x=>x.name===n||x.originalName===n);if(!s){alert("都道府県名を確認してください。");return;}playerFactionId=s.id;s.relation="neutral";if(!aiScenario.started){aiConsolidate();aiDiplomacy();}saveGame();document.getElementById("startBtn").textContent="プレイヤー："+s.name;renderDetail();refreshDivisions();}
 let regionData=null;
 function initMap(data){regionData=data;for(const s of states){const features=data.features.filter(f=>f.properties.prefecture===s.originalName);s.regions=s.regions.map((r,i)=>({...r,label:r.label||features.find(f=>f.properties.region_index===i)?.properties.region_name||r.label}));}
  geoLayer=L.geoJSON(data,{style:styleFeature,onEachFeature:(f,l)=>{const p=f.properties,r=regionFor(p.prefecture,p.region_index);l.bindTooltip(p.prefecture+"｜"+(r?.label||p.region_name),{sticky:true});l.on("click",()=>{selectPref(p.prefecture,false);selectRegion(p.region_index,false);});}}).addTo(map);map.fitBounds(geoLayer.getBounds());refreshDivisions();renderDetail();document.querySelector(".map-note").textContent="友好勢力（自国・同盟国・従属国）の師団は旗アイコンと兵員数を表示。アイコンをタップすると師団詳細を開きます。";}

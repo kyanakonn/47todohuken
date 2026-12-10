@@ -318,13 +318,17 @@ function prefectureEconomy(s){
 }
 function economicDiplomacyScore(a,b){
  const x=prefectureEconomy(a),y=prefectureEconomy(b);
- const food=(x.agriculture*y.economy+y.agriculture*x.economy )/20000;
+ const food=(x.agriculture*y.economy+y.agriculture*x.economy)/20000;
  const materials=(x.resources*y.economy+y.resources*x.economy)/20000;
  const industry=(x.economy+y.economy)/200;
  const populationFactor=Math.min(10,(Math.log1p(x.demographic.population)+Math.log1p(y.demographic.population))*1.8);
  const laborFactor=(x.employment+y.employment)/200*8;
+ const livingFactor=((a.livingStandard??50)+(b.livingStandard??50))/200*5;
+ const stabilityFactor=((a.governmentApproval??50)+(b.governmentApproval??50))/200*4;
+ const unemploymentPenalty=((a.unemploymentRate??(100-x.employment))+(b.unemploymentRate??(100-y.employment)))/2*.12;
+ const pricePenalty=(Math.max(0,(a.priceIndex??100)-108)+Math.max(0,(b.priceIndex??100)-108))*.12;
  const proximity=Math.max(0,7-Math.abs(states.indexOf(a)-states.indexOf(b)))*1.4;
- return Math.max(0,Math.min(100,food*34+materials*30+industry*12+populationFactor+laborFactor+proximity));
+ return Math.max(0,Math.min(100,food*34+materials*30+industry*12+populationFactor+laborFactor+livingFactor+stabilityFactor-unemploymentPenalty-pricePenalty+proximity));
 }
 function playerPolicyInfluence(s){
  const text=playerPolicies.slice(0,5).map(p=>p.text).join(" ");

@@ -164,7 +164,10 @@ function demographicProfile(s){
  return{population,workers:share?workers/share:0,growth:share?growth/share:0,share,jobs,projects};
 }
 function applyCompanyPolicy(actor,text){
- const company=COMPANY_CATALOG.find(c=>text.includes(c.name));
+ const known=COMPANY_CATALOG.find(c=>text.includes(c.name));
+ const rawName=(text.match(/(?:株式会社|有限会社)\\s*[^、。,\\s]{1,24}|[^、。,\\s]{1,24}(?:株式会社|ホールディングス|グループ)/)||[])[0];
+ const unknownName=rawName?rawName.replace(/[<>&"']/g,"").trim().slice(0,28):"";
+ const company=known||(unknownName?{name:unknownName,hq:actor?.originalName||"東京都",sector:"一般企業",jobs:3}:null);
  const positive=/誘致|工場|研究開発|研究所|投資|進出|拠点|雇用|生産|事業所|支援|提携|共同開発|契約|取引|供給|サプライチェーン|業務提携|設備投資|新工場|採用|開発拠点|生産拡大/.test(text);
  const negative=/撤退|閉鎖|縮小|移転|操業停止/.test(text);
  const generic=/地元企業|中小企業|企業支援|産業団地|企業誘致/.test(text);

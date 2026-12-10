@@ -96,10 +96,10 @@ const areaNames={
 "沖縄県":["那覇・南部","浦添・中部","沖縄市・中部東","名護・北部","宮古","八重山"]
 };
 const colors=["#d98e86","#8fc8b1","#91a9d4","#d4ad73","#a991c9","#8db8c7"];
-const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,color:colors[i%colors.length],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:i*6+j+1,label,owner:name,color:colors[i%colors.length],population:Math.round(8+((i*13+j*7)%70)),gdp:Math.round(2+((i*5+j*3)%30)),units:0}))}));
+const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,originalName:name,color:colors[i%colors.length],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:i*6+j+1,label,owner:name,color:colors[i%colors.length],population:Math.round(8+((i*13+j*7)%70)),gdp:Math.round(2+((i*5+j*3)%30)),units:0}))}));
 let selected=11,selectedRegion=0,geoLayer=null,regionData=null;
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
-function stateFor(pref){return states.find(s=>s.name===pref);}
+function stateFor(pref){return states.find(s=>s.originalName===pref||s.name===pref);}
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return "#"+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,"0")).join("");}
 function styleFeature(feature){
  const p=feature.properties,s=stateFor(p.prefecture),base=s?.color||"#c9c2b3";
@@ -116,7 +116,7 @@ function getLayers(pref,idx=null){
  return found;
 }
 function fitTo(pref,idx=null){
- const layers=getLayers(pref,idx);
+ const state=stateFor(pref);const layers=getLayers(state?.originalName||pref,idx);
  if(!layers.length)return;
  const group=L.featureGroup(layers);
  map.fitBounds(group.getBounds(),{padding:[24,24],maxZoom:idx===null?8:9});
@@ -124,7 +124,7 @@ function fitTo(pref,idx=null){
 function selectRegion(idx,zoom=true){
  selectedRegion=idx;
  renderDetail();
- if(zoom)fitTo(states[selected].name,idx);
+ if(zoom)fitTo(states[selected].originalName,idx);
 }
 function selectPref(name,zoom=true){
  const idx=states.findIndex(x=>x.name===name);
@@ -132,7 +132,7 @@ function selectPref(name,zoom=true){
  selected=idx;selectedRegion=0;
  renderDetail();
  document.querySelectorAll(".pref-btn").forEach(b=>b.style.outline=b.dataset.name===name?"2px solid #8a5a22":"none");
- if(zoom)fitTo(name);
+ if(zoom)fitTo(states[idx].originalName);
 }
 function renderDetail(){
  const s=states[selected],r=s.regions[selectedRegion];

@@ -96,109 +96,47 @@ const areaNames={
 "沖縄県":["那覇・南部","浦添・中部","沖縄市・中部東","名護・北部","宮古","八重山"]
 };
 const colors=["#d98e86","#8fc8b1","#91a9d4","#d4ad73","#a991c9","#8db8c7"];
-const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,originalName:name,color:colors[i%colors.length],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:i*6+j+1,label,owner:name,color:colors[i%colors.length],population:Math.round(8+((i*13+j*7)%70)),gdp:Math.round(2+((i*5+j*3)%30)),units:0}))}));
-let selected=11,selectedRegion=0,geoLayer=null,regionData=null;
+
+const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,originalName:name,color:colors[i%colors.length],treasury:100,industry:50,stability:70,regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:String(i*6+j+1).padStart(3,"0"),label,ownerId:String(i+1).padStart(2,"0"),population:20+((i*13+j*7)%65),economy:35+((i*5+j*3)%55),stability:55+((i*11+j*9)%40),army:0,navy:0,aircraft:0,navalBase:false,airBase:false}))}));
+let selected=11,selectedRegion=0,geoLayer=null,playerFactionId=null;
+const SAVE_KEY="47todohuken_stage3_v1";
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId}));}catch(e){console.warn("save failed",e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r}));});playerFactionId=v.playerFactionId||null;}catch(e){console.warn(e);}}
+loadGame();
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
-function stateFor(pref){return states.find(s=>s.originalName===pref||s.name===pref);}
-function shade(hex,amount){const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return "#"+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,"0")).join("");}
-function styleFeature(feature){
- const p=feature.properties,s=stateFor(p.prefecture),base=s?.color||"#c9c2b3";
- const shifts=[-.20,-.12,-.04,.04,.12,.20];
- return {color:"#76654d",weight:.55,fillColor:shade(base,shifts[p.region_index]||0),fillOpacity:.86};
-}
-function getLayers(pref,idx=null){
- if(!geoLayer)return [];
- const found=[];
- geoLayer.eachLayer(layer=>{
-  const p=layer.feature.properties;
-  if(p.prefecture===pref && (idx===null || p.region_index===idx))found.push(layer);
- });
- return found;
-}
-function fitTo(pref,idx=null){
- const state=stateFor(pref);const layers=getLayers(state?.originalName||pref,idx);
- if(!layers.length)return;
- const group=L.featureGroup(layers);
- map.fitBounds(group.getBounds(),{padding:[24,24],maxZoom:idx===null?8:9});
-}
-function selectRegion(idx,zoom=true){
- selectedRegion=idx;
- renderDetail();
- if(zoom)fitTo(states[selected].originalName,idx);
-}
-function selectPref(name,zoom=true){
- const idx=states.findIndex(x=>x.name===name);
- if(idx<0)return;
- selected=idx;selectedRegion=0;
- renderDetail();
- document.querySelectorAll(".pref-btn").forEach(b=>b.style.outline=b.dataset.name===name?"2px solid #8a5a22":"none");
- if(zoom)fitTo(states[idx].originalName);
-}
+const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
+const factionFor=id=>states.find(s=>s.id===id);
+const regionFor=(pref,i)=>stateFor(pref)?.regions[i];
+function shade(hex,a){const n=parseInt(hex.slice(1),16),v=[n>>16,(n>>8)&255,n&255].map(x=>Math.max(0,Math.min(255,Math.round(x+(a>=0?(255-x)*a:x*a)))));return "#"+v.map(x=>x.toString(16).padStart(2,"0")).join("");}
+function styleFeature(f){const p=f.properties,r=regionFor(p.prefecture,p.region_index),owner=factionFor(r?.ownerId),base=owner?.color||stateFor(p.prefecture)?.color||"#c9c2b3";return{color:"#76654d",weight:.65,fillColor:shade(base,[-.2,-.12,-.04,.04,.12,.2][p.region_index]||0),fillOpacity:.88};}
+function getLayers(pref,idx=null){const a=[];if(geoLayer)geoLayer.eachLayer(l=>{const p=l.feature.properties;if(p.prefecture===pref&&(idx===null||p.region_index===idx))a.push(l);});return a;}
+function fitTo(pref,idx=null){const s=stateFor(pref),a=getLayers(s?.originalName||pref,idx);if(a.length)map.fitBounds(L.featureGroup(a).getBounds(),{padding:[24,24],maxZoom:idx===null?8:9});}
+function total(s){const a=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);return{regions:a.length,pop:a.reduce((v,r)=>v+r.population,0),army:a.reduce((v,r)=>v+r.army,0),navy:a.reduce((v,r)=>v+r.navy,0),air:a.reduce((v,r)=>v+r.aircraft,0)};}
+function selectPref(n,zoom=true){const i=states.findIndex(s=>s.name===n||s.originalName===n);if(i<0)return;selected=i;selectedRegion=0;renderDetail();if(zoom)fitTo(states[i].originalName);}
+function selectRegion(i,zoom=true){selectedRegion=i;renderDetail();if(zoom)fitTo(states[selected].originalName,i);}
+function renderList(){document.getElementById("prefList").innerHTML=states.map(s=>'<button class="pref-btn" data-id="'+s.id+'" style="border-left:7px solid '+s.color+'">'+s.name+' <span class="muted">('+total(s).regions+')</span></button>').join("");document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>{const s=factionFor(b.dataset.id);selectPref(s.originalName);});}
 function renderDetail(){
- const s=states[selected],r=s.regions[selectedRegion];
- document.getElementById("detailTitle").textContent=s.name+"｜地域管理";
- const counts=s.regions.map((_,i)=>getLayers(s.name,i).length);
+ const s=states[selected],r=s.regions[selectedRegion],own=factionFor(r.ownerId),t=total(s),counts=s.regions.map((_,i)=>getLayers(s.originalName,i).length);
+ const opts=states.map(x=>'<option value="'+x.id+'" '+(x.id===r.ownerId?'selected':'')+'>'+x.name+'</option>').join("");
+ document.getElementById("detailTitle").textContent=s.name+"｜勢力・地域管理";
  document.getElementById("detail").innerHTML=
- '<label class="field">都道府県・勢力名<input id="prefName" value="'+s.name.replace(/"/g,"&quot;")+'"></label>'+
- '<label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"><span class="muted">6地域の基本色</span></div></label>'+
- '<button id="savePref">勢力名・色を適用</button>'+
- '<div class="statgrid"><div class="stat"><span class="muted">管理地域</span><b>6</b></div><div class="stat"><span class="muted">市区町村図形</span><b>'+counts.reduce((a,b)=>a+b,0)+'</b></div></div>'+
- '<h3 style="font:700 15px serif">地域を選択</h3><div class="region-list">'+s.regions.map((region,i)=>
- '<div class="region" style="border-left:5px solid '+shade(s.color,[-.20,-.12,-.04,.04,.12,.20][i])+';outline:'+(i===selectedRegion?'2px solid #9a6b32':'none')+'">'+
- '<div><b>'+region.label+'</b><small>地域 '+(i+1)+' ／ 市区町村図形 '+counts[i]+'件</small></div><button data-region="'+i+'">表示</button></div>').join("")+'</div>'+
- '<div style="border-top:1px solid #cdb88f;margin-top:14px;padding-top:12px"><b>選択中の地域</b>'+
- '<label class="field">地域名<input id="regionName" value="'+r.label.replace(/"/g,"&quot;")+'"></label>'+
- '<button id="saveRegion">地域名を変更</button></div>'+
- '<p class="footer">地域境界は市区町村ポリゴンを地理的位置で6グループに分類して構成しています。地域名は各グループの中心に近い市区町村名を初期採用しています。行政上の公式な地域区分そのものではなく、ゲーム用の管理地域です。</p>';
- document.getElementById("savePref").onclick=()=>{
-  s.name=document.getElementById("prefName").value.trim()||s.name;
-  s.color=document.getElementById("prefColor").value;
-  s.regions.forEach(region=>region.color=s.color);
-  renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);
- };
- document.getElementById("saveRegion").onclick=()=>{
-  const value=document.getElementById("regionName").value.trim();
-  if(value)s.regions[selectedRegion].label=value;
-  renderDetail();
- };
+ '<div class="statgrid"><div class="stat"><span class="muted">支配地域</span><b>'+t.regions+'</b></div><div class="stat"><span class="muted">人口指標</span><b>'+t.pop+'</b></div><div class="stat"><span class="muted">陸上部隊</span><b>'+t.army+'</b></div><div class="stat"><span class="muted">艦艇・航空機</span><b>'+t.navy+' / '+t.air+'</b></div></div>'+
+ '<label class="field">勢力名<input id="prefName" value="'+s.name.replace(/"/g,"&quot;")+'"></label><label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"></div></label><button id="savePref">勢力設定を保存</button>'+
+ '<h3 style="font:700 15px serif;margin-top:18px">6つの地域</h3><div class="region-list">'+s.regions.map((x,i)=>'<div class="region" style="border-left:5px solid '+(factionFor(x.ownerId)?.color||s.color)+'"><div><b>'+x.label+'</b><small>支配：'+(factionFor(x.ownerId)?.name||"不明")+' ／ 図形 '+counts[i]+'件</small></div><button data-region="'+i+'">管理</button></div>').join("")+'</div>'+
+ '<div style="border-top:1px solid #cdb88f;margin-top:14px;padding-top:12px"><b>選択地域：'+r.label+'</b><label class="field">地域名<input id="regionName" value="'+r.label.replace(/"/g,"&quot;")+'"></label><label class="field">支配勢力<select id="regionOwner">'+opts+'</select></label>'+
+ '<div class="statgrid"><div class="stat"><span class="muted">人口指標</span><b>'+r.population+'</b></div><div class="stat"><span class="muted">経済指標</span><b>'+r.economy+'</b></div><div class="stat"><span class="muted">治安指標</span><b>'+r.stability+'</b></div><div class="stat"><span class="muted">陸上部隊</span><b>'+r.army+'</b></div><div class="stat"><span class="muted">艦艇</span><b>'+r.navy+'</b></div><div class="stat"><span class="muted">航空機</span><b>'+r.aircraft+'</b></div></div><button id="saveRegion">地域設定を保存</button></div>'+
+ '<p class="footer">人口・経済・治安はゲーム初期用の仮指標です。地域の支配変更は現段階ではテスト用の手動設定で、戦闘・占領処理は後工程で実装します。</p>';
+ document.getElementById("savePref").onclick=()=>{s.name=document.getElementById("prefName").value.trim()||s.name;s.color=document.getElementById("prefColor").value;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);};
+ document.getElementById("saveRegion").onclick=()=>{r.label=document.getElementById("regionName").value.trim()||r.label;r.ownerId=document.getElementById("regionOwner").value;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);};
  document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>selectRegion(Number(b.dataset.region)));
 }
-function renderList(){
- document.getElementById("prefList").innerHTML=states.map(s=>'<button class="pref-btn" data-name="'+s.name+'" style="border-left:7px solid '+s.color+'">'+s.name+'</button>').join("");
- document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>selectPref(b.dataset.name));
-}
+function choosePlayer(){const a=prompt("プレイヤーとして操作する都道府県名を入力してください（例：千葉県）");if(!a)return;const n=a.endsWith("県")||a.endsWith("府")||a.endsWith("都")?a:a+"県",s=states.find(x=>x.name===n||x.originalName===n);if(!s){alert("都道府県名を確認してください。");return;}playerFactionId=s.id;saveGame();document.getElementById("startBtn").textContent="プレイヤー："+s.name;selectPref(s.originalName);}
+function initMap(data){for(const s of states){const features=data.features.filter(f=>f.properties.prefecture===s.originalName);s.regions=s.regions.map((r,i)=>({...r,label:r.label||features.find(f=>f.properties.region_index===i)?.properties.region_name||r.label}));}
+ geoLayer=L.geoJSON(data,{style:styleFeature,onEachFeature:(f,l)=>{const p=f.properties,r=regionFor(p.prefecture,p.region_index);l.bindTooltip(p.prefecture+"｜"+(r?.label||p.region_name),{sticky:true});l.on("click",()=>{selectPref(p.prefecture,false);selectRegion(p.region_index,false);});}}).addTo(map);map.fitBounds(geoLayer.getBounds());renderDetail();document.querySelector(".map-note").textContent="282地域を選択できます。地域ごとに支配勢力を管理できます。";}
 renderList();renderDetail();
-const regionUrl="https://raw.githubusercontent.com/kyanakonn/47todohuken/main/data/regions.geojson";
-fetch(regionUrl).then(r=>{if(!r.ok)throw new Error("地域地図データを取得できません");return r.json();}).then(data=>{
- regionData=data;
- for(const s of states){
-  const features=data.features.filter(f=>f.properties.prefecture===s.name);
-  s.regions=Array.from({length:6},(_,i)=>{
-   const group=features.filter(f=>f.properties.region_index===i);
-   const label=group[0]?.properties.region_name||s.regions[i]?.label||("地域"+(i+1));
-   return {...s.regions[i],label,owner:s.name,color:s.color,featureCount:group.length};
-  });
- }
- geoLayer=L.geoJSON(data,{
-  style:styleFeature,
-  onEachFeature:(feature,layer)=>{
-   const p=feature.properties;
-   const s=stateFor(p.prefecture);
-   const label=s?.regions[p.region_index]?.label||p.region_name;
-   layer.bindTooltip(p.prefecture+"｜"+label,{sticky:true});
-   layer.on("click",()=>{selectPref(p.prefecture,false);selectRegion(p.region_index,false);});
-  }
- }).addTo(map);
- map.fitBounds(geoLayer.getBounds());
- renderDetail();
- document.querySelector(".map-note").textContent="市区町村の境界を6地域に分類。地図をタップして地域を選択できます。";
-}).catch(err=>{
- document.querySelector(".map-note").textContent="地域地図データの読み込みに失敗しました。通信環境を確認してください。";
- console.error(err);
-});
-document.getElementById("startBtn").onclick=()=>{
- const name=prompt("操作する都道府県名を入力してください（例：千葉県）");
- if(name)selectPref(name.endsWith("県")||name.endsWith("府")||name.endsWith("都")?name:name+"県");
-};</script>
+fetch("https://raw.githubusercontent.com/kyanakonn/47todohuken/main/data/regions.geojson").then(r=>{if(!r.ok)throw Error("地域地図データを取得できません");return r.json();}).then(initMap).catch(e=>{document.querySelector(".map-note").textContent="地域地図データの読み込みに失敗しました。";console.error(e);});
+document.getElementById("startBtn").onclick=choosePlayer;
+if(playerFactionId){const s=factionFor(playerFactionId);if(s)document.getElementById("startBtn").textContent="プレイヤー："+s.name;}
+</script>
 </body>
 </html>

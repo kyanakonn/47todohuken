@@ -97,21 +97,108 @@ const areaNames={
 };
 const colors=["#d98e86","#8fc8b1","#91a9d4","#d4ad73","#a991c9","#8db8c7"];
 const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,color:colors[i%colors.length],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:i*6+j+1,label,owner:name,color:colors[i%colors.length],population:Math.round(8+((i*13+j*7)%70)),gdp:Math.round(2+((i*5+j*3)%30)),units:0}))}));
-let selected=11,geoLayer=null;
+let selected=11,selectedRegion=0,geoLayer=null,regionData=null;
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
-L.tileLayer("",{attribution:""}); // 背景タイルを使わず、行政区域データを表示
-function styleFeature(f){const s=states.find(x=>x.name===f.properties.name);return{color:"#806b4b",weight:1.1,fillColor:s?.color||"#c9c2b3",fillOpacity:.78};}
-function selectPref(name){const idx=states.findIndex(x=>x.name===name);if(idx<0)return;selected=idx;renderDetail();document.querySelectorAll(".pref-btn").forEach(b=>b.style.outline=b.dataset.name===name?"2px solid #8a5a22":"none");if(geoLayer){const layer=geoLayer.getLayers().find(l=>l.feature.properties.name===name);if(layer)map.fitBounds(layer.getBounds(),{padding:[30,30],maxZoom:8});}}
-function renderDetail(){const s=states[selected];document.getElementById("detailTitle").textContent=s.name+"｜勢力情報";document.getElementById("detail").innerHTML=
-'<label class="field">勢力名<input id="prefName" value="'+s.name+'"></label><label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"><span class="muted">地図表示色</span></div></label><button id="savePref">変更を適用</button><div class="statgrid"><div class="stat"><span class="muted">管理地域</span><b>6</b></div><div class="stat"><span class="muted">地域人口（仮）</span><b>'+s.regions.reduce((a,r)=>a+r.population,0)+'万人</b></div></div><h3 style="font:700 15px serif">6つの管理地域</h3><div class="region-list">'+s.regions.map(r=>'<div class="region"><div><b>'+r.label+'</b><small>人口指標 '+r.population+' ／ 経済指標 '+r.gdp+'</small></div><button data-region="'+r.id+'">詳細</button></div>').join("")+'</div><p class="footer">地域名称は地名・主要都市を基にした初期案です。人口・経済の数値は現段階の仮データで、次工程で公的統計に置き換えます。</p>';
-document.getElementById("savePref").onclick=()=>{const old=s.name;s.name=document.getElementById("prefName").value.trim()||old;s.color=document.getElementById("prefColor").value;s.regions.forEach(r=>r.color=s.color);document.getElementById("detailTitle").textContent=s.name+"｜勢力情報";renderList();if(geoLayer)geoLayer.setStyle(styleFeature);};
-document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>{const r=s.regions.find(x=>x.id==b.dataset.region);alert(r.label+"\n支配勢力："+s.name+"\n人口・経済の詳細管理は次工程で実装します。");});
+function stateFor(pref){return states.find(s=>s.name===pref);}
+function shade(hex,amount){const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return "#"+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,"0")).join("");}
+function styleFeature(feature){
+ const p=feature.properties,s=stateFor(p.prefecture),base=s?.color||"#c9c2b3";
+ const shifts=[-.20,-.12,-.04,.04,.12,.20];
+ return {color:"#76654d",weight:.55,fillColor:shade(base,shifts[p.region_index]||0),fillOpacity:.86};
 }
-function renderList(){document.getElementById("prefList").innerHTML=states.map((s,i)=>'<button class="pref-btn" data-name="'+s.name+'" style="border-left:7px solid '+s.color+'">'+s.name+'</button>').join("");document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>selectPref(b.dataset.name));}
+function getLayers(pref,idx=null){
+ if(!geoLayer)return [];
+ const found=[];
+ geoLayer.eachLayer(layer=>{
+  const p=layer.feature.properties;
+  if(p.prefecture===pref && (idx===null || p.region_index===idx))found.push(layer);
+ });
+ return found;
+}
+function fitTo(pref,idx=null){
+ const layers=getLayers(pref,idx);
+ if(!layers.length)return;
+ const group=L.featureGroup(layers);
+ map.fitBounds(group.getBounds(),{padding:[24,24],maxZoom:idx===null?8:9});
+}
+function selectRegion(idx,zoom=true){
+ selectedRegion=idx;
+ renderDetail();
+ if(zoom)fitTo(states[selected].name,idx);
+}
+function selectPref(name,zoom=true){
+ const idx=states.findIndex(x=>x.name===name);
+ if(idx<0)return;
+ selected=idx;selectedRegion=0;
+ renderDetail();
+ document.querySelectorAll(".pref-btn").forEach(b=>b.style.outline=b.dataset.name===name?"2px solid #8a5a22":"none");
+ if(zoom)fitTo(name);
+}
+function renderDetail(){
+ const s=states[selected],r=s.regions[selectedRegion];
+ document.getElementById("detailTitle").textContent=s.name+"｜地域管理";
+ const counts=s.regions.map((_,i)=>getLayers(s.name,i).length);
+ document.getElementById("detail").innerHTML=
+ '<label class="field">都道府県・勢力名<input id="prefName" value="'+s.name.replace(/"/g,"&quot;")+'"></label>'+
+ '<label class="field">勢力カラー<div class="colorrow"><input id="prefColor" type="color" value="'+s.color+'"><span class="muted">6地域の基本色</span></div></label>'+
+ '<button id="savePref">勢力名・色を適用</button>'+
+ '<div class="statgrid"><div class="stat"><span class="muted">管理地域</span><b>6</b></div><div class="stat"><span class="muted">市区町村図形</span><b>'+counts.reduce((a,b)=>a+b,0)+'</b></div></div>'+
+ '<h3 style="font:700 15px serif">地域を選択</h3><div class="region-list">'+s.regions.map((region,i)=>
+ '<div class="region" style="border-left:5px solid '+shade(s.color,[-.20,-.12,-.04,.04,.12,.20][i])+';outline:'+(i===selectedRegion?'2px solid #9a6b32':'none')+'">'+
+ '<div><b>'+region.label+'</b><small>地域 '+(i+1)+' ／ 市区町村図形 '+counts[i]+'件</small></div><button data-region="'+i+'">表示</button></div>').join("")+'</div>'+
+ '<div style="border-top:1px solid #cdb88f;margin-top:14px;padding-top:12px"><b>選択中の地域</b>'+
+ '<label class="field">地域名<input id="regionName" value="'+r.label.replace(/"/g,"&quot;")+'"></label>'+
+ '<button id="saveRegion">地域名を変更</button></div>'+
+ '<p class="footer">地域境界は市区町村ポリゴンを地理的位置で6グループに分類して構成しています。地域名は各グループの中心に近い市区町村名を初期採用しています。行政上の公式な地域区分そのものではなく、ゲーム用の管理地域です。</p>';
+ document.getElementById("savePref").onclick=()=>{
+  s.name=document.getElementById("prefName").value.trim()||s.name;
+  s.color=document.getElementById("prefColor").value;
+  s.regions.forEach(region=>region.color=s.color);
+  renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);
+ };
+ document.getElementById("saveRegion").onclick=()=>{
+  const value=document.getElementById("regionName").value.trim();
+  if(value)s.regions[selectedRegion].label=value;
+  renderDetail();
+ };
+ document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>selectRegion(Number(b.dataset.region)));
+}
+function renderList(){
+ document.getElementById("prefList").innerHTML=states.map(s=>'<button class="pref-btn" data-name="'+s.name+'" style="border-left:7px solid '+s.color+'">'+s.name+'</button>').join("");
+ document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>selectPref(b.dataset.name));
+}
 renderList();renderDetail();
-const geoUrl="https://raw.githubusercontent.com/four4to6/47-prefectures/main/data/prefectures.geojson";
-fetch(geoUrl).then(r=>{if(!r.ok)throw new Error("地図データを取得できません");return r.json()}).then(data=>{geoLayer=L.geoJSON(data,{style:styleFeature,onEachFeature:(f,l)=>{l.bindTooltip(f.properties.name,{sticky:true});l.on("click",()=>selectPref(f.properties.name));}}).addTo(map);map.fitBounds(geoLayer.getBounds());}).catch(err=>{document.querySelector(".map-note").textContent="地図データの読み込みに失敗しました。通信環境を確認してください。";console.error(err);});
-document.getElementById("startBtn").onclick=()=>{const name=prompt("操作する都道府県名を入力してください（例：千葉県）");if(name)selectPref(name.endsWith("県")||name.endsWith("府")||name.endsWith("都")?name:name+"県");};
-</script>
+const regionUrl="https://raw.githubusercontent.com/kyanakonn/47todohuken/main/data/regions.geojson";
+fetch(regionUrl).then(r=>{if(!r.ok)throw new Error("地域地図データを取得できません");return r.json();}).then(data=>{
+ regionData=data;
+ for(const s of states){
+  const features=data.features.filter(f=>f.properties.prefecture===s.name);
+  s.regions=Array.from({length:6},(_,i)=>{
+   const group=features.filter(f=>f.properties.region_index===i);
+   const label=group[0]?.properties.region_name||s.regions[i]?.label||("地域"+(i+1));
+   return {...s.regions[i],label,owner:s.name,color:s.color,featureCount:group.length};
+  });
+ }
+ geoLayer=L.geoJSON(data,{
+  style:styleFeature,
+  onEachFeature:(feature,layer)=>{
+   const p=feature.properties;
+   const s=stateFor(p.prefecture);
+   const label=s?.regions[p.region_index]?.label||p.region_name;
+   layer.bindTooltip(p.prefecture+"｜"+label,{sticky:true});
+   layer.on("click",()=>{selectPref(p.prefecture,false);selectRegion(p.region_index,false);});
+  }
+ }).addTo(map);
+ map.fitBounds(geoLayer.getBounds());
+ renderDetail();
+ document.querySelector(".map-note").textContent="市区町村の境界を6地域に分類。地図をタップして地域を選択できます。";
+}).catch(err=>{
+ document.querySelector(".map-note").textContent="地域地図データの読み込みに失敗しました。通信環境を確認してください。";
+ console.error(err);
+});
+document.getElementById("startBtn").onclick=()=>{
+ const name=prompt("操作する都道府県名を入力してください（例：千葉県）");
+ if(name)selectPref(name.endsWith("県")||name.endsWith("府")||name.endsWith("都")?name:name+"県");
+};</script>
 </body>
 </html>

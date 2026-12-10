@@ -108,9 +108,10 @@ const SAVE_KEY="47todohuken_stage7_v1";
 let playerPolicies=[];
 let diplomacy={};
 let aiScenario={started:false,gunmaStep:0,lastDecisionMonth:-1};
+let influenceCampaigns=[];
 const LEGACY_SAVE_KEY="47todohuken_stage3_v1";
-function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,aiScenario}));}catch(e){console.warn("save failed",e);}}
-function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;}catch(e){console.warn(e);}}
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({states,playerFactionId,gameDay,eventLog,activeMoves,playerPolicies,diplomacy,aiScenario,influenceCampaigns}));}catch(e){console.warn("save failed",e);}}
+function loadGame(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("47todohuken_stage6_v1")||localStorage.getItem("47todohuken_stage5_v1")||localStorage.getItem("47todohuken_stage4_v1")||localStorage.getItem(LEGACY_SAVE_KEY)||"null");if(!v||!Array.isArray(v.states)||v.states.length!==47)return;v.states.forEach((x,i)=>{const s=states[i];s.name=x.name||s.name;s.color=x.color||s.color;s.relation=x.relation||"neutral";s.treasury=x.treasury??s.treasury;s.industry=x.industry??s.industry;s.stability=x.stability??s.stability;s.publicOpinion=x.publicOpinion??50;s.foreignInfluence=x.foreignInfluence??0;s.publicAgenda=x.publicAgenda||"現状維持";s.policyMomentum=x.policyMomentum??0;if(Array.isArray(x.regions)&&x.regions.length===6)s.regions=x.regions.map((r,j)=>({...s.regions[j],...r,divisions:Array.isArray(r.divisions)?r.divisions:[],airUnits:Array.isArray(r.airUnits)?r.airUnits:[],navalUnits:Array.isArray(r.navalUnits)?r.navalUnits:[],production:Array.isArray(r.production)?r.production:[]}));});playerFactionId=v.playerFactionId||null;gameDay=Math.max(0,Number(v.gameDay)||0);eventLog=Array.isArray(v.eventLog)?v.eventLog.slice(0,30):[];activeMoves=Array.isArray(v.activeMoves)?v.activeMoves:[];playerPolicies=Array.isArray(v.playerPolicies)?v.playerPolicies:[];diplomacy=v.diplomacy&&typeof v.diplomacy==="object"?v.diplomacy:{};aiScenario=v.aiScenario&&typeof v.aiScenario==="object"?{...aiScenario,...v.aiScenario}:aiScenario;influenceCampaigns=Array.isArray(v.influenceCampaigns)?v.influenceCampaigns:[];}catch(e){console.warn(e);}}
 loadGame();
 const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
 const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
@@ -230,18 +231,59 @@ function aiDiplomacy(){
   if(nearby&&Math.random()<.07*aiProfile(s).diplomacy*(playerPolicyInfluence(s).cooperate?1.35:1)&&!sameRegion){const partner=states.find(x=>x!==s&&KANTO.includes(x.originalName)&&x!==gunma&&aiRelation(s,x)==="neutral");if(partner){setAIRelation(s,partner,"ally");addEvent(s.name+"と"+partner.name+"が地域協力協定を締結しました。","world");}}
  }
 }
+function influencePotential(sender,target){
+ const a=aiProfile(sender),b=aiProfile(target);
+ const shared=KANTO.includes(sender.originalName)&&KANTO.includes(target.originalName)?18:Math.abs(states.indexOf(sender)-states.indexOf(target))<=5?10:4;
+ const economic=Math.min(14,Math.abs((sender.industry||50)-(target.industry||50))*.12+6);
+ const trust=aiRelation(sender,target)==="ally"?14:aiRelation(sender,target)==="subject"?18:0;
+ const discontent=Math.max(0,58-(target.publicOpinion??50))*.55;
+ const credibility=(sender.stability||60)*.12;
+ const plausibility=shared+economic+trust+discontent+credibility+(a.diplomacy+b.diplomacy)*2;
+ const resistance=(target.stability||60)*.16+(target.publicOpinion??50)*.12+(target.foreignInfluence||0)*.18;
+ return Math.max(0,Math.min(100,plausibility-resistance+28));
+}
+function resolveInfluenceMonth(){
+ for(const target of states){
+  target.publicOpinion=target.publicOpinion??50;target.foreignInfluence=target.foreignInfluence??0;target.publicAgenda=target.publicAgenda||"現状維持";target.policyMomentum=target.policyMomentum??0;
+  const senders=states.filter(s=>s!==target&&s.id!==playerFactionId&&s.regions.some(r=>r.ownerId===s.id));
+  if(!senders.length)continue;
+  const ranked=senders.map(sender=>({sender,score:influencePotential(sender,target)})).sort((a,b)=>b.score-a.score);
+  const candidate=ranked[0];if(!candidate||candidate.score<42)continue;
+  const sender=candidate.sender,openness=Math.max(.25,(100-target.publicOpinion)/100+.45);
+  const resistance=(target.stability||60)/100;
+  const increment=Math.max(1,Math.round((candidate.score-30)*.12*openness*(1-resistance*.35)));
+  target.foreignInfluence=Math.min(100,target.foreignInfluence+increment);
+  const campaign=influenceCampaigns.find(c=>c.sender===sender.id&&c.target===target.id);
+  if(campaign){campaign.progress=target.foreignInfluence;campaign.months++;}
+  else influenceCampaigns.push({sender:sender.id,target:target.id,progress:target.foreignInfluence,months:1});
+  if(target.foreignInfluence>=60&&target.policyMomentum<2){
+   const agenda=(sender.originalName==="東京都"||aiProfile(sender).diplomacy>1.2)?"地域協調・経済連携":aiProfile(sender).expansion>1.3?"対外警戒・自立強化":"経済協力・制度改革";
+   target.publicAgenda=agenda;target.policyMomentum++;target.publicOpinion=Math.max(25,target.publicOpinion-3);
+   addEvent(sender.name+"の対外的な情報発信が"+target.name+"の世論に影響し、国内で「"+agenda+"」を求める声が強まりました。", "world");
+  }
+  if(target.id===playerFactionId&&target.foreignInfluence>=40&&Math.random()<.25){
+   addEvent("海外からの情報発信をめぐり、"+target.name+"で政策論争が活発化しています。","world");
+  }
+ }
+ influenceCampaigns=influenceCampaigns.filter(c=>c.months<18&&c.progress<100);
+}
+function publicMoodEffect(s){
+ const a=s.publicAgenda||"";
+ return{cooperate:/協調|連携|経済協力/.test(a),defensive:/警戒|自立/.test(a),reform:/改革/.test(a)};
+}
 function aiMonthlyDecisions(){
+ resolveInfluenceMonth();
  const month=Math.floor(gameDay/30);if(month===aiScenario.lastDecisionMonth)return;aiScenario.lastDecisionMonth=month;
  aiConsolidate();aiDiplomacy();
  for(const s of states){if(s.id===playerFactionId)continue;
   const owned=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);
   if(!owned.length)continue;
   s.treasury=Math.min(200,s.treasury+Math.max(2,Math.round(owned.reduce((n,r)=>n+r.economy,0)/100)));
-  const personality=aiProfile(s),influence=playerPolicyInfluence(s);if(Math.random()<Math.min(.95,.55*personality.economy))aiBuild(s);
+  const personality=aiProfile(s),influence=playerPolicyInfluence(s),mood=publicMoodEffect(s);if(Math.random()<Math.min(.95,.55*personality.economy))aiBuild(s);
   // AI chooses cooperation when threatened or weak; expansion only when it judges the balance favorable.
   const candidates=states.filter(t=>t!==s&&t.id!==playerFactionId&&t.regions.some(r=>r.ownerId===t.id));
   const target=candidates.find(t=>Math.abs(states.indexOf(t)-states.indexOf(s))<=2&&aiRelation(s,t)!=="ally");
-  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&Math.random()<.08*personality.expansion*(influence.pressure?1.25:1)){
+  if(target&&owned.length>=3&&aiPower(s)>aiPower(target)*1.35&&!mood.cooperate&&Math.random()<.08*personality.expansion*(influence.pressure?1.25:1)){
    const tr=target.regions.find(r=>r.ownerId===target.id),sr=owned.find(r=>(r.divisions||[]).length);
    if(tr&&sr&&sr.divisions.length){tr.ownerId=s.id;tr.divisions=[];addEvent(s.name+"が周辺地域との統合を進め、"+tr.label+"の行政権を獲得しました。","world");}
   }
@@ -288,7 +330,8 @@ function applyLoss(list,loss){let left=loss;for(const u of list){const n=Math.mi
 function fmtDateAt(day){const d=new Date(Date.UTC(2026,3,1+day));return d.getUTCFullYear()+"年"+(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日";}
 function renderPolicySection(s){
  const recent=eventLog.slice(0,6).map(e=>'<div class="region"><div><b>'+e.message+'</b><small>'+fmtDateAt(e.day)+'</small></div></div>').join("")||'<p class="muted">まだイベントはありません。</p>';
- return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・ニュース</h3><label class="field">新しい方針<textarea id="policyInput" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)" placeholder="例：周辺県との経済協力を優先し、交通網と教育に投資する"></textarea></label><button id="submitPolicy">方針を発表</button><p class="muted">方針はAIの外交・政策判断に影響します。ニュースには方針関連と世界規模の重要事件を優先して掲載します。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。</p><b>ニュース（最新6件）</b>'+recent;
+ const influenceView='<div class="region"><div><b>世論・対外影響</b><small>世論支持 '+(s.publicOpinion??50)+' ／ 外国影響度 '+(s.foreignInfluence??0)+' ／ 国内の政策機運：'+(s.publicAgenda||"現状維持")+'</small></div></div>';
+ return '<h3 style="font:700 14px serif;margin-top:18px">運営方針・ニュース</h3>'+influenceView+'<label class="field">新しい方針<textarea id="policyInput" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink)" placeholder="例：周辺県との経済協力を優先し、交通網と教育に投資する"></textarea></label><button id="submitPolicy">方針を発表</button><p class="muted">方針はAIの外交・政策判断に影響します。ニュースには方針関連と世界規模の重要事件を優先して掲載します。</p><button id="policyTraining">統合訓練（資金12）</button> <button id="policyModern">装備近代化（資金20）</button><p class="muted">現在資金指標：'+s.treasury+'。</p><b>ニュース（最新6件）</b>'+recent;
 }
 function renderFleetSection(r){const air=(r.airUnits||[]).map(u=>'<div class="region"><div><b>'+u.name+'</b><small>'+u.count+'機｜練度Lv.'+u.experience+'｜品質Lv.'+u.quality+'｜戦力 '+Math.round(unitPower(u,"air"))+'</small></div><button data-unit-edit="'+u.id+'" data-kind="air">編集</button></div>').join("")||'<p class="muted">航空機部隊なし</p>';const sea=(r.navalUnits||[]).map(u=>'<div class="region"><div><b>'+u.name+'</b><small>'+u.count+'隻｜練度Lv.'+u.experience+'｜品質Lv.'+u.quality+'｜戦力 '+Math.round(unitPower(u,"naval"))+'</small></div><button data-unit-edit="'+u.id+'" data-kind="naval">編集</button></div>').join("")||'<p class="muted">艦艇部隊なし</p>';const queue=(r.production||[]).map(q=>'<div class="region"><div><b>'+q.name+' '+q.count+(q.kind==="air"?"機":"隻")+'</b><small>品質Lv.'+q.quality+'｜残り '+q.remainingDays+'日</small></div></div>').join("")||'<p class="muted">製造中の部隊なし</p>';return '<h3 style="font:700 14px serif;margin-top:16px">航空機・艦艇管理</h3><b>航空機</b>'+air+'<b>艦艇</b>'+sea+'<label class="field">製造数<input id="prodCount" type="number" min="1" max="100" value="1"></label><label class="field">製造品質レベル（1〜5）<input id="prodQuality" type="number" min="1" max="5" value="2"></label><button id="buildAir">航空機を製造</button> <button id="buildNaval">艦艇を製造</button><p class="muted">標準製造期間の目安：航空機 約180日/4機、艦艇 約730日/2隻。数量はロット単位で期間が加算され、品質が高いほど製造期間も長くなります。</p><b>製造キュー</b>'+queue+'<div class="region"><div><b>ゲーム内日付</b><small>'+fmtDate()+'</small></div><button id="advance30">30日進める</button></div><div class="region"><div><b>時間進行</b><small>製造完了・日付更新</small></div><button id="advance180">180日進める</button></div>';}
 

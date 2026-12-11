@@ -61,7 +61,7 @@ main{height:calc(100dvh - 64px);min-height:560px;display:grid;grid-template-colu
 <div id="mapwrap"><div class="datebar">◀　<span id="mapDate">2026年4月1日</span>　▶</div><div id="map"></div><div class="gm-panel" id="gmPanel"><div class="gm-head"><span>GM｜行動・ニュース</span><button id="gmClear" type="button">ログ消去</button></div><div class="gm-log" id="gmLog" aria-live="polite"></div><div class="gm-compose"><textarea id="gmInput" placeholder="例：千葉県の産業と教育に投資する。東京と経済協力を結ぶ。千葉県の師団を茨城県へ移動する。"></textarea><button id="gmSend" type="button">送信</button></div></div><div class="map-note">自国の師団のみアイコン表示。国名・6地域名を地図上に表示。</div></div>
 <section class="panel"><h2 id="detailTitle">都道府県情報</h2><div class="panel-body" id="detail"><p class="muted">地図または左の一覧から都道府県を選択してください。</p></div></section>
 </main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
 <script>
 const prefNames=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
 const areaNames={
@@ -1627,7 +1627,16 @@ document.getElementById("contactResistance").onclick=()=>contactResistance(docum
 function choosePlayer(name){const a=(name||document.getElementById("playerSelect")?.value||"").trim();if(!a)return;const n=a.endsWith("県")||a.endsWith("府")||a.endsWith("都")?a:a+"県",s=states.find(x=>x.id===a||x.name===n||x.originalName===n);if(!s){alert("都道府県を選択してください。");return;}playerFactionId=s.id;selected=states.indexOf(s);selectedRegion=0;s.relation="neutral";if(!aiScenario.started){aiConsolidate();aiDiplomacy();}document.getElementById("playerSelect").value=s.id;document.getElementById("startBtn").textContent="プレイ中："+s.name;document.getElementById("quickAdvance30").disabled=false;document.getElementById("quickAdvance180").disabled=false;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();fitTo(s.originalName);}
 let regionData=null;
 function addMapLabels(){if(!regionData||!map)return;if(window._mapNameLayer)map.removeLayer(window._mapNameLayer);const layer=L.layerGroup(),groups={};for(const f of regionData.features){const p=f.properties,k=p.prefecture+"|"+p.region_index;(groups[k]??=[]).push(f);}for(const s of states){for(let i=0;i<6;i++){const fs=groups[s.originalName+"|"+i]||[];if(!fs.length)continue;const c=L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds().getCenter(),ic=L.divIcon({className:"map-region-label",html:'<span>'+s.regions[i].label+'</span>',iconSize:[120,20],iconAnchor:[60,10]});L.marker(c,{icon:ic,interactive:false}).addTo(layer);}const fs=regionData.features.filter(f=>f.properties.prefecture===s.originalName);if(fs.length){const c=L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds().getCenter(),ic=L.divIcon({className:"map-country-label",html:'<span>'+s.name+'</span>',iconSize:[190,36],iconAnchor:[95,18]});L.marker(c,{icon:ic,interactive:false}).addTo(layer);}}layer.addTo(map);window._mapNameLayer=layer;}
-function initMap(data){regionData=data;for(const s of states){const features=data.features.filter(f=>f.properties.prefecture===s.originalName);s.regions=s.regions.map((r,i)=>({...r,label:r.label||features.find(f=>f.properties.region_index===i)?.properties.region_name||r.label}));}
+function initMap(data){
+ try{
+  if(window.turf&&typeof turf.dissolve==="function"){
+   const keyed=data.features.map(f=>({...f,properties:{...f.properties,region_key:f.properties.prefecture+"|"+f.properties.region_index}}));
+   const props={};keyed.forEach(f=>props[f.properties.region_key]=f.properties);
+   const merged=turf.dissolve({type:"FeatureCollection",features:keyed},{propertyName:"region_key"});
+   data={...data,features:merged.features.map(f=>({...f,properties:props[f.properties.region_key]||f.properties}))};
+  }
+ }catch(err){console.warn("地域境界の統合に失敗。元の地図データを使用します。",err);}
+ regionData=data;for(const s of states){const features=data.features.filter(f=>f.properties.prefecture===s.originalName);s.regions=s.regions.map((r,i)=>({...r,label:r.label||features.find(f=>f.properties.region_index===i)?.properties.region_name||r.label}));}
  geoLayer=L.geoJSON(data,{style:styleFeature,onEachFeature:(f,l)=>{const p=f.properties,r=regionFor(p.prefecture,p.region_index);l.bindTooltip(p.prefecture+"｜"+(r?.label||p.region_name),{sticky:true});l.on("click",()=>{selectPref(p.prefecture,false);selectRegion(p.region_index,false);});}}).addTo(map);map.fitBounds(geoLayer.getBounds());addMapLabels();refreshDivisions();renderDetail();document.querySelector(".map-note").textContent="自国の師団のみ旗アイコンで表示。";}
 renderList();renderDetail();
 document.querySelectorAll(".panel h2").forEach(h=>{const b=document.createElement("button");b.type="button";b.textContent="−";h.appendChild(b);b.onclick=e=>{e.stopPropagation();const p=h.closest(".panel");p.classList.toggle("collapsed");b.textContent=p.classList.contains("collapsed")?"+":"−";};});

@@ -326,7 +326,8 @@ if(/移動|再配置|展開/.test(text)&&/師団|部隊/.test(text)){const dest=
 if(/同盟|経済協力|共同防衛|停戦|和平/.test(text)&&target&&target.id!==f.id){const a=/停戦/.test(text)?"ceasefire":/和平/.test(text)?"peace":/共同防衛/.test(text)?"defense":/経済協力/.test(text)?"economic":"alliance";if(a==="ceasefire"||a==="peace")negotiatePeace(target.id,a);else diplomaticAction(target.id,a);gmWrite(target.name+"への外交処理を実行。相手側の条件・関係値を反映します。","world");return;}
 if(/戦闘|攻撃|進攻|侵攻/.test(text)&&target&&target.id!==f.id){const dest=gmFindRegion(text,target)||target.regions.find(r=>r.ownerId===target.id),source=states[selected].regions[selectedRegion];if(!dest||source.ownerId!==f.id){gmWrite("自国の展開元地域を選び、相手の地域名を指定してください。","policy");return;}const os=selected,orr=selectedRegion;selected=states.indexOf(f);selectedRegion=states[selected].regions.indexOf(source);resolveLandBattle({faction:factionFor(dest.ownerId)||target,region:dest},false);selected=os;selectedRegion=orr;gmWrite("指定地域の戦闘処理を行いました。結果はニュースに記録されます。","world");return;}
 const box=document.getElementById("policyInput");if(box){box.value=text;submitPolicy();}gmWrite("政策・運営方針として既存のゲーム内ルールで判定しました。現在は外部LLMではなくルールベースGMです。","policy");}
-\nfunction submitPolicy(){
+
+function submitPolicy(){
  const box=document.getElementById("policyInput"),value=(box?.value||"").trim();if(!value)return;
  const keywords=policyKeywords(value);playerPolicies.unshift({text:value,keywords,day:gameDay});playerPolicies=playerPolicies.slice(0,20);
  const player=playerFactionId?factionFor(playerFactionId):null;if(player)applyDomesticPolicy(player,value);

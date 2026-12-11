@@ -249,7 +249,7 @@ const factionFor=id=>states.find(s=>s.id===id);
 const regionFor=(pref,i)=>stateFor(pref)?.regions[i];
 function shade(hex,a){const n=parseInt(hex.slice(1),16),v=[n>>16,(n>>8)&255,n&255].map(x=>Math.max(0,Math.min(255,Math.round(x+(a>=0?(255-x)*a:x*a)))));return "#"+v.map(x=>x.toString(16).padStart(2,"0")).join("");}
 function friendly(s){return !!playerFactionId&&(s.id===playerFactionId||s.relation==="ally"||s.relation==="subject");}
-function styleFeature(f){const p=f.properties,r=regionFor(p.prefecture,p.region_index),owner=factionFor(r?.ownerId),base=owner?.color||stateFor(p.prefecture)?.color||"#c9c2b3";return{color:"#76654d",weight:.65,fillColor:shade(base,[-.2,-.12,-.04,.04,.12,.2][p.region_index]||0),fillOpacity:.88};}
+function styleFeature(f){const p=f.properties,r=regionFor(p.prefecture,p.region_index),owner=factionFor(r?.ownerId),base=owner?.color||stateFor(p.prefecture)?.color||"#c9c2b3";return{color:"#f7f1e5",weight:.9,opacity:1,fillColor:base,fillOpacity:.9};}
 function getLayers(pref,idx=null){const a=[];if(geoLayer)geoLayer.eachLayer(l=>{const p=l.feature.properties;if(p.prefecture===pref&&(idx===null||p.region_index===idx))a.push(l);});return a;}
 function fitTo(pref,idx=null){const s=stateFor(pref),a=getLayers(s?.originalName||pref,idx);if(a.length)map.fitBounds(L.featureGroup(a).getBounds(),{padding:[24,24],maxZoom:idx===null?8:9});}
 function total(s){const a=states.flatMap(x=>x.regions).filter(r=>r.ownerId===s.id);const div=a.flatMap(r=>r.divisions||[]);const navy=a.reduce((v,r)=>v+Math.max(Number(r.navy)||0,(r.navalUnits||[]).reduce((n,u)=>n+(Number(u.count)||0),0)),0);const air=a.reduce((v,r)=>v+Math.max(Number(r.aircraft)||0,(r.airUnits||[]).reduce((n,u)=>n+(Number(u.count)||0),0)),0);return{regions:a.length,pop:a.reduce((v,r)=>v+r.population,0),army:div.reduce((v,d)=>v+d.personnel,0),divisions:div.length,navy,air};}
@@ -1662,7 +1662,23 @@ function buildDetailTabs(){
 }
 function choosePlayer(name){const a=(name||document.getElementById("playerSelect")?.value||"").trim();if(!a)return;const n=a.endsWith("県")||a.endsWith("府")||a.endsWith("都")?a:a+"県",s=states.find(x=>x.id===a||x.name===n||x.originalName===n);if(!s){alert("都道府県を選択してください。");return;}playerFactionId=s.id;selected=states.indexOf(s);selectedRegion=0;s.relation="neutral";if(!aiScenario.started){aiConsolidate();aiDiplomacy();}document.getElementById("playerSelect").value=s.id;document.getElementById("startBtn").textContent="プレイ中："+s.name;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();fitTo(s.originalName);}
 let regionData=null;
-function addMapLabels(){if(!regionData||!map)return;if(window._mapNameLayer)map.removeLayer(window._mapNameLayer);const layer=L.layerGroup(),groups={};for(const f of regionData.features){const p=f.properties,k=p.prefecture+"|"+p.region_index;(groups[k]??=[]).push(f);}for(const s of states){for(let i=0;i<6;i++){const fs=groups[s.originalName+"|"+i]||[];if(!fs.length)continue;const c=L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds().getCenter(),ic=L.divIcon({className:"map-region-label",html:'<span>'+s.regions[i].label+'</span>',iconSize:[120,20],iconAnchor:[60,10]});L.marker(c,{icon:ic,interactive:false}).addTo(layer);}const fs=regionData.features.filter(f=>f.properties.prefecture===s.originalName);if(fs.length){const c=L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds().getCenter(),ic=L.divIcon({className:"map-country-label",html:'<span>'+s.name+'</span>',iconSize:[190,36],iconAnchor:[95,18]});L.marker(c,{icon:ic,interactive:false}).addTo(layer);}}layer.addTo(map);window._mapNameLayer=layer;}
+function addMapLabels(){
+ if(!regionData||!map)return;
+ if(window._mapNameLayer)map.removeLayer(window._mapNameLayer);
+ const layer=L.layerGroup(),groups={};
+ for(const f of regionData.features){const p=f.properties,r=regionFor(p.prefecture,p.region_index),id=r?.ownerId||stateFor(p.prefecture)?.id;if(!id)continue;(groups[id]??=[]).push(f);}
+ for(const [id,fs] of Object.entries(groups)){
+  const owner=factionFor(id);if(!owner||!fs.length)continue;
+  const bounds=L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds(),c=bounds.getCenter();
+  const area=Math.max(.01,(bounds.getNorth()-bounds.getSouth())*(bounds.getEast()-bounds.getWest()));
+  const font=Math.max(11,Math.min(25,10+Math.sqrt(area)*2.2));
+  const width=Math.max(76,Math.min(230,owner.name.length*font+22)),height=Math.ceil(font*1.8);
+  const html='<span style="font-size:'+font.toFixed(1)+'px">'+owner.name+'</span>';
+  const ic=L.divIcon({className:"map-country-label",html,iconSize:[width,height],iconAnchor:[width/2,height/2]});
+  L.marker(c,{icon:ic,interactive:false}).addTo(layer);
+ }
+ layer.addTo(map);window._mapNameLayer=layer;
+}
 function initMap(data){
  try{
   if(window.turf&&typeof turf.dissolve==="function"){
@@ -1731,9 +1747,13 @@ function renderStaticMapFallback(data){
  const project=p=>[pad+(p[0]-minX)*cos/((maxX-minX)*cos+1e-9)*(width-2*pad),height-pad-(p[1]-minY)/(maxY-minY+1e-9)*(height-2*pad)];
  const colors=["#d6a0a0","#8fb4cb","#a9c89a","#d8c28c","#b8a1ce","#83bdb8"];
  const pathRing=ring=>ring.map((p,i)=>{const q=project(p);return(i?"L":"M")+q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")+" Z";
+ const visitPoints=(coords,fn)=>{if(typeof coords[0]==="number")fn(coords);else coords.forEach(c=>visitPoints(c,fn));};
  const pathFor=g=>{const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];return polys.map(poly=>poly.map(pathRing).join(" ")).join(" ");};
- const paths=features.map(f=>{const p=f.properties||{},idx=Math.max(0,Math.min(5,Number(p.region_index)||0));return '<path d="'+pathFor(f.geometry)+'" fill="'+colors[idx]+'" stroke="'+colors[idx]+'" stroke-width="1.1" fill-rule="evenodd"><title>'+String(p.prefecture||"")+ "｜"+String(p.region_name||"")+'</title></path>';}).join("");
- el.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="日本の都道府県地域地図" style="width:100%;height:100%;display:block;background:#edf2f3"><g>'+paths+'</g></svg>';
+ const ownerFor=p=>{const st=states.find(x=>x.originalName===p.prefecture),r=st?.regions?.[Number(p.region_index)];return states.find(x=>x.id===(r?.ownerId||st?.id));};
+ const paths=features.map(f=>{const p=f.properties||{},owner=ownerFor(p),fill=owner?.color||"#c9c2b3";return '<path d="'+pathFor(f.geometry)+'" fill="'+fill+'" stroke="#f7f1e5" stroke-width="1.2" fill-rule="evenodd"><title>'+String(p.prefecture||"")+"｜"+String(p.region_name||"")+'</title></path>';}).join("");
+ const labelGroups={};features.forEach(f=>{const p=f.properties||{},o=ownerFor(p);if(o)(labelGroups[o.id]??=[]).push(f);});
+ const labels=Object.entries(labelGroups).map(([id,fs])=>{const owner=states.find(x=>x.id===id);let ax=0,ay=0,n=0,minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;fs.forEach(f=>visitPoints(f.geometry.coordinates,p=>{ax+=p[0];ay+=p[1];n++;minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1]);}));if(!n)return "";const pt=project([ax/n,ay/n]),area=Math.max(.01,(maxx-minx)*(maxy-miny)),font=Math.max(11,Math.min(25,10+Math.sqrt(area)*2.2));return '<text x="'+pt[0].toFixed(1)+'" y="'+pt[1].toFixed(1)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+font.toFixed(1)+'" font-weight="700" fill="#302719" stroke="#fff8e8" stroke-width="3" paint-order="stroke">'+owner.name+'</text>';}).join("");
+ el.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="勢力別に色分けした日本地図" style="width:100%;height:100%;display:block;background:#edf2f3"><g>'+paths+labels+'</g></svg>';
  const note=document.querySelector(".map-note");if(note)note.textContent="簡易地図表示（地図ライブラリ未接続）。再読み込みで通常地図を試せます。";
 }
 async function loadStaticMapFallback(){
@@ -1746,7 +1766,18 @@ function loadLeaflet(urls){
 }
 const playerSelectFallback=document.getElementById("playerSelect");
 if(playerSelectFallback)playerSelectFallback.innerHTML='<option value="">プレイ勢力を選択</option>'+["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join("");
-loadLeaflet(["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"]).then(()=>boot47()).catch(e=>{console.error(e);loadStaticMapFallback();});
+function installMapShim(){
+ const makeLayer=()=>({addTo(){return this;},bindTooltip(){return this;},on(){return this;},setStyle(){return this;},eachLayer(){},getBounds(){return{getCenter(){return{lat:36.2,lng:138.2};},getNorth(){return 45;},getSouth(){return 30;},getEast(){return 146;},getWest(){return 128;},pad(){return this;}};}});
+ window.L={
+  map(){return{setView(){return this;},fitBounds(){return this;},setMaxBounds(){return this;},invalidateSize(){return this;},removeLayer(){return this;},getZoom(){return 5;},on(){return this;}};},
+  geoJSON(){return makeLayer();},layerGroup(){return makeLayer();},featureGroup(){return makeLayer();},
+  marker(){return makeLayer();},divIcon(o){return o;},latLng(lat,lng){return{lat,lng};}
+ };
+}
+loadLeaflet(["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"]).then(()=>boot47()).catch(e=>{
+ console.error("Leaflet CDN unavailable; starting with map compatibility mode.",e);
+ installMapShim();window.__mapCompatibilityMode=true;boot47();loadStaticMapFallback();
+});
 
 </script>
 </body>

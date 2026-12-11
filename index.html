@@ -1346,8 +1346,9 @@ function persuasionBonus(){
  return /停戦|自治|住民投票|経済支援|恩赦|和解|説得|降伏勧告|地域の意思/.test(p)?12:0;
 }
 function negotiateSurrender(target){
- const attacker=states[selected],region=target&&target.region,defender=factionFor(region&&region.ownerId);
- if(!region||!defender||defender.id===attacker.id){alert("交渉対象の地域を確認してください。");return;}
+ const ownRegion=states[selected].regions[selectedRegion],attacker=factionFor(ownRegion.ownerId),region=target&&target.region,defender=factionFor(region&&region.ownerId);
+ if(!canPlayerCommandRegion(ownRegion)){alert("自勢力が支配している地域からのみ降伏交渉を行えます。");return;}
+ if(!region||!attacker||!defender||defender.id===attacker.id){alert("交渉対象の地域を確認してください。");return;}
  const garrison=region.divisions||[],morale=garrison.length?garrison.reduce((n,d)=>n+(d.morale??100),0)/garrison.length:55;
  const isolation=regionIsolationLevel(region),unrest=defender.unrest??25,foreign=defender.foreignInfluence??0;
  const score=25+(100-morale)*.34+unrest*.24+foreign*.16+isolation*9+(100-(defender.legitimacy??55))*.08+persuasionBonus();
@@ -1364,7 +1365,7 @@ function negotiateSurrender(target){
 }
 function contactResistance(sponsorId){
  const host=states[selected],region=host.regions[selectedRegion],occupier=factionFor(region.ownerId),sponsor=factionFor(sponsorId);
- if(!occupier||!sponsor||occupier.id===host.id||sponsor.id===occupier.id){alert("占領地域と接触する第三国を選択してください。");return;}
+ if(!occupier||!sponsor||sponsor.id!==playerFactionId||occupier.id===sponsor.id){alert("占領地域と接触する第三国を選択してください。");return;}
  const res=region.resistance||{support:0,sponsorId:null,monthsLeft:0};
  res.support=Math.min(100,(res.support||0)+18+(sponsor.id===playerFactionId?4:0));res.sponsorId=sponsor.id;res.monthsLeft=Math.max(res.monthsLeft||0,12);region.resistance=res;
  addEvent(sponsor.name+"が"+occupier.name+"の占領下にある"+region.label+"の抵抗勢力と接触。地域の自治・帰属をめぐる緊張が高まりました。","world");
@@ -1537,7 +1538,7 @@ function refreshDivisions(){if(divisionLayer)map.removeLayer(divisionLayer);divi
 }
 function renderList(){document.getElementById("prefList").innerHTML=states.map(s=>'<button class="pref-btn" data-id="'+s.id+'" style="border-left:7px solid '+s.color+'">'+s.name+' <span class="muted">('+total(s).regions+')</span></button>').join("");document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>{const s=factionFor(b.dataset.id);selectPref(s.originalName);});}
 function canPlayerCommandRegion(region){return !!playerFactionId&&!!region&&region.ownerId===playerFactionId;}
-function addDivision(){const r=states[selected].regions[selectedRegion];if(!canPlayerCommandRegion(r)){alert("自勢力が支配している地域でのみ師団を編成できます。");return;}if(!Array.isArray(r.divisions))r.divisions=[];const n=r.divisions.length+1,d={id:"D"+Date.now().toString(36),name:states[selected].name+"第"+n+"師団",personnel:10000,experience:2,equipment:2};r.divisions.push(d);saveGame();renderDetail();refreshDivisions();}
+function addDivision(){const r=states[selected].regions[selectedRegion];if(!canPlayerCommandRegion(r)){alert("自勢力が支配している地域でのみ師団を編成できます。");return;}if(!Array.isArray(r.divisions))r.divisions=[];const n=r.divisions.length+1,d={id:"D"+Date.now().toString(36),name:(factionFor(r.ownerId)?.name||states[selected].name)+"第"+n+"師団",personnel:10000,experience:2,equipment:2};r.divisions.push(d);saveGame();renderDetail();refreshDivisions();}
 function openDivision(id){const r=states[selected].regions[selectedRegion],box=document.getElementById("divisionEditor");if(!box)return;const button=[...document.querySelectorAll("[data-div]")].find(b=>b.dataset.div===id);if(button){button.click();box.scrollIntoView({behavior:"smooth",block:"center"});}}
 function diplomacySummary(s){
  if(!playerFactionId||s.id===playerFactionId)return '<p class="muted">自国の外交状況</p>';
@@ -1557,7 +1558,7 @@ function renderDetail(){
  '<div style="border-top:1px solid #cdb88f;margin-top:14px;padding-top:12px"><b>選択地域：'+r.label+'</b><label class="field">地域名<input id="regionName" value="'+r.label.replace(/"/g,"&quot;")+'"></label><label class="field">支配勢力<select id="regionOwner">'+opts+'</select></label>'+
  '<div class="statgrid"><div class="stat"><span class="muted">人口指標</span><b>'+r.population+'</b></div><div class="stat"><span class="muted">経済指標</span><b>'+r.economy+'</b></div><div class="stat"><span class="muted">治安指標</span><b>'+r.stability+'</b></div></div>'+
  '<h3 style="font:700 14px serif">師団配置</h3><div class="region"><div><b>占領・抵抗状況</b><small>地域不満度 '+Math.round(r.localUnrest??25)+' ／ 抵抗運動 '+Math.round(r.resistance?.support??0)+' ／ 接触国 '+(factionFor(r.resistance?.sponsorId)?.name||"なし")+' ／ 孤立度 '+regionIsolationLevel(r)+'</small></div></div>'+(r.ownerId!==s.id?'<div class="region"><div><b>占領統治・地域再統合</b><small>統治方式：'+ensureRegionalGovernance(r).model+' ／ 住民支持：'+Math.round(ensureRegionalGovernance(r).approval)+' ／ 自治度：'+Math.round(ensureRegionalGovernance(r).autonomy)+' ／ 統治期間：'+ensureRegionalGovernance(r).months+'か月</small></div></div><button id="occupationAutonomy">自治政府を設置</button> <button id="occupationRebuild">復興支援</button> <button id="occupationIntegrate">統合行政を整備</button>':'')+divisions+'<button id="addDivision">＋ 師団を編成</button><div id="divisionEditor"></div>'+'<div id="fleetSection">'+renderFleetSection(r)+'</div>'+renderPolicySection(s)+
- '<h3 style="font:700 14px serif;margin-top:16px">師団移動</h3><label class="field">移動先（自勢力の支配地域）<select id="moveTarget">'+states.flatMap(x=>x.regions.map((z,j)=>z.ownerId===s.id&&z!==r?'<option value="'+x.id+'|'+j+'">'+x.name+'｜'+z.label+'</option>':"")).join("")+'</select></label><button id="moveDivision">選択師団を移動</button><p class="muted">移動中はマップ上に矢印で表示され、時間経過後に到着します。</p>'+
+ '<h3 style="font:700 14px serif;margin-top:16px">師団移動</h3><label class="field">移動先（自勢力の支配地域）<select id="moveTarget">'+states.flatMap(x=>x.regions.map((z,j)=>z.ownerId===playerFactionId&&z!==r?'<option value="'+x.id+'|'+j+'">'+(factionFor(z.ownerId)?.name||x.name)+'｜'+z.label+'</option>':"")).join("")+'</select></label><button id="moveDivision">選択師団を移動</button><p class="muted">移動中はマップ上に矢印で表示され、時間経過後に到着します。</p>'+
  '<h3 style="font:700 14px serif;margin-top:16px">陸上戦・航空戦・海上戦</h3><label class="field">対戦相手の地域<select id="battleTarget">'+states.flatMap(x=>x.regions.map((z,j)=>z.ownerId!==r.ownerId?'<option value="'+x.id+'|'+j+'">'+(factionFor(z.ownerId)?.name||x.name)+'｜'+z.label+'</option>':"")).join("")+'</select></label><button id="landBattle">陸上戦・占領を実行</button> <button id="airBattle">航空戦を実行</button> <button id="navalBattle">海上戦を実行</button> <button id="landingSupport">上陸作戦を実行</button> <button id="surrenderTalk">降伏・領土引き渡しを提案</button><label class="field">抵抗勢力への接触国<select id="resistanceSponsor">'+states.filter(x=>x.id!==r.ownerId).map(x=>'<option value="'+x.id+'" '+(x.id===playerFactionId?'selected':'')+'>'+x.name+'</option>').join("")+'</select></label><button id="contactResistance">抵抗勢力に接触</button>'+""+'<button id="saveRegion">地域設定を保存</button></div>'+
  '<p class="footer">師団の戦闘力は兵員数・練度・兵器品質を組み合わせたゲーム内の抽象指標です。人口等の地域値は仮データです。地図アイコンはプレイヤー勢力・同盟国・従属国の師団のみ表示します。</p>';
  document.getElementById("savePref").onclick=()=>{s.name=document.getElementById("prefName").value.trim()||s.name;s.color=document.getElementById("prefColor").value;s.relation=document.getElementById("factionRelation").value;if(s.id===playerFactionId)s.relation="neutral";if(s.relation==="subject"&&playerFactionId&&s.id!==playerFactionId){s.subjectOf=playerFactionId;s.subjectAutonomy=s.subjectAutonomy??45;}else if(s.relation!=="subject")s.subjectOf=null;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();};
@@ -1587,7 +1588,7 @@ function renderDetail(){
  document.getElementById("returnTerritory").onclick=()=>{if(confirm(s.name+"へ和平協定に基づく占領地域を返還しますか？"))negotiatePeace(diplomacyTarget,"return");};
  document.getElementById("recoverySupport").onclick=()=>negotiatePeace(diplomacyTarget,"recovery");
  document.getElementById("breakPeace").onclick=()=>{if(confirm(s.name+"との停戦・和平協定を破棄しますか？"))negotiatePeace(diplomacyTarget,"break");};
- const battleTarget=()=>{const [fid,ri]=document.getElementById("battleTarget").value.split("|");const fs=factionFor(fid);return fs?{faction:fs,region:fs.regions[Number(ri)]}:null;};
+ const battleTarget=()=>{const [fid,ri]=document.getElementById("battleTarget").value.split("|");const host=factionFor(fid),region=host?.regions[Number(ri)],owner=region?factionFor(region.ownerId):null;return host&&region?{faction:owner||host,region}:null;};
  document.getElementById("moveDivision").onclick=()=>{const v=document.getElementById("moveTarget").value;if(!v){alert("移動先を選択してください。");return;}const [fid,ri]=v.split("|");moveDivision(fid,Number(ri));};
  document.getElementById("landBattle").onclick=()=>{const t=battleTarget();if(t)resolveLandBattle(t,false);};
  document.getElementById("airBattle").onclick=()=>{const t=battleTarget();if(t)runAirBattle(t);};

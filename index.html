@@ -1154,7 +1154,7 @@ function aiBuild(s){
  s.treasury-=8;return true;
 }
 function aiConsolidate(){
- if(playerFactionId==="10"){aiScenario.started=true;return;}
+ if(playerFactionId==="10")return;
  const gunma=factionFor("10"),tochigi=factionFor("09"),nagano=factionFor("20"),tokyo=factionFor("13");
  if(!aiScenario.started){
   aiScenario.started=true;gunma.name="グンマー帝国";gunma.color="#a94b38";
@@ -1533,9 +1533,9 @@ function renderFleetSection(r){const air=(r.airUnits||[]).map(u=>'<div class="re
 
 function refreshDivisions(){if(divisionLayer)map.removeLayer(divisionLayer);divisionLayer=L.layerGroup().addTo(map);if(!regionData)return;
  const grouped={};for(const f of regionData.features){const p=f.properties,k=p.prefecture+"|"+p.region_index;(grouped[k]??=[]).push(f);}
- for(const s of states){if(!friendly(s))continue;for(let i=0;i<6;i++){const r=s.regions[i];for(const d of r.divisions||[]){const features=grouped[s.originalName+"|"+i]||[];if(!features.length)continue;const bounds=L.featureGroup(features.map(f=>L.geoJSON(f))).getBounds();let center=bounds.getCenter();if(d.moving){const m=activeMoves.find(x=>x.divisionId===d.id),dest=m?regionCenter(factionFor(m.toFaction)?.originalName,m.toIndex):null;if(dest)center=L.latLng((center.lat+dest.lat)/2,(center.lng+dest.lng)/2);}
+ for(const s of states){for(let i=0;i<6;i++){const r=s.regions[i],owner=factionFor(r.ownerId);if(!friendly(owner))continue;for(const d of r.divisions||[]){const features=grouped[s.originalName+"|"+i]||[];if(!features.length)continue;const bounds=L.featureGroup(features.map(f=>L.geoJSON(f))).getBounds();let center=bounds.getCenter();if(d.moving){const m=activeMoves.find(x=>x.divisionId===d.id),dest=m?regionCenter(factionFor(m.toFaction)?.originalName,m.toIndex):null;if(dest)center=L.latLng((center.lat+dest.lat)/2,(center.lng+dest.lng)/2);}
  const icon=L.divIcon({className:"division-marker-wrap",html:'<div class="division-marker"><span>'+(d.moving?"↗":"⚑")+'</span><b>'+Math.round(d.personnel).toLocaleString("ja-JP")+(d.moving?"・移動中":"")+'</b></div>',iconSize:[70,48],iconAnchor:[35,24]});
- L.marker(center,{icon,keyboard:true}).addTo(divisionLayer).bindTooltip(s.name+"｜"+d.name+"｜"+d.personnel.toLocaleString("ja-JP")+"人").on("click",()=>{selectPref(s.originalName,false);selectRegion(i,false);openDivision(d.id);});
+ L.marker(center,{icon,keyboard:true}).addTo(divisionLayer).bindTooltip((owner?.name||s.name)+"｜"+d.name+"｜"+d.personnel.toLocaleString("ja-JP")+"人").on("click",()=>{selectPref(s.originalName,false);selectRegion(i,false);openDivision(d.id);});
  }}}
 }
 function renderList(){document.getElementById("prefList").innerHTML=states.map(s=>'<button class="pref-btn" data-id="'+s.id+'" style="border-left:7px solid '+s.color+'">'+s.name+' <span class="muted">('+total(s).regions+')</span></button>').join("");document.querySelectorAll(".pref-btn").forEach(b=>b.onclick=()=>{const s=factionFor(b.dataset.id);selectPref(s.originalName);});}

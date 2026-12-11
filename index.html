@@ -749,9 +749,10 @@ function updateNationalOrganization(){
  for(const candidate of active){
   const trust=org.memberIds.map(id=>{const m=factionFor(id);return m?getPact(candidate,m).trust:50;});
   const avg=trust.length?trust.reduce((a,b)=>a+b,0)/trust.length:50;
-  if(avg>=62&&Math.random()<.025){org.memberIds.push(candidate.id);addEvent(candidate.name+"が全国協議機構への参加を認められました。","world");}
+  if(avg>=Math.max(52,70-org.influence*.25)&&Math.random()<.01+org.influence*.0003){org.memberIds.push(candidate.id);addEvent(candidate.name+"が全国協議機構への参加を認められました。","world");}
  }
  if(org.memberIds.length<3){org.influence=Math.max(0,org.influence-1);return;}
+ for(const member of org.memberIds.map(factionFor).filter(f=>f&&f.id!==playerFactionId)){if(Math.random()<.10+org.influence*.001){const kinds=Object.keys(NATIONAL_POLICY_TYPES).sort((a,b)=>nationalPolicySupport(member,b)-nationalPolicySupport(member,a));const kind=kinds[0];if(!org.agendaQueue.some(x=>x.fromId===member.id&&x.kind===kind)){org.agendaQueue.push({kind,fromId:member.id,day:gameDay});org.agendaQueue=org.agendaQueue.slice(-12);}}}
  electNationalChair(false);
  for(const resolution of org.resolutions||[]){
   if(resolution.status!=="履行中")continue;
@@ -842,8 +843,8 @@ function runNationalConference(){
  }
 }
 function renderNationalConference(){
- const p=nationalConference.pending,org=nationalOrg(),recent=nationalConference.history.slice(0,3);
- const orgHtml=org?'<div class="region"><div><b>全国協議機構</b><small>加盟 '+org.memberIds.length+'勢力 ／ 議長：'+(factionFor(org.chairId)?.name||"未選出")+' ／ 影響力 '+Math.round(org.influence)+'/100 ／ 次回会議 '+fmtDateFromDay(org.nextMeetingDay||gameDay)+'</small></div></div><div class="muted">議題を提出（加盟勢力のみ）：</div><div><button data-national-agenda="economy">経済・雇用</button> <button data-national-agenda="stability">生活・物価</button> <button data-national-agenda="resources">食料・資源</button></div><div class="muted">決議履行状況：'+((org.resolutions||[]).slice(-3).reverse().map(x=>NATIONAL_POLICY_TYPES[x.kind].label+"："+x.status+(x.status!=="履行中"?"（"+(x.compliance||0)+"%）":"")).join(" ／ ")||"履行中の決議はありません。")+'</div>':'<div class="muted">全国協議が成立すると、参加勢力による継続的な協議機構が設立されます。</div>';
+ const p=nationalConference.pending,org=nationalOrg(),recent=nationalConference.history.slice(0,3),playerMember=!!(org&&org.memberIds.includes(playerFactionId));
+ const orgHtml=org?'<div class="region"><div><b>全国協議機構</b><small>加盟 '+org.memberIds.length+'勢力 ／ 議長：'+(factionFor(org.chairId)?.name||"未選出")+' ／ 影響力 '+Math.round(org.influence)+'/100 ／ 次回会議 '+fmtDateFromDay(org.nextMeetingDay||gameDay)+'</small></div></div>'+ (playerMember?'<div class="muted">議題を提出：</div><div><button data-national-agenda="economy">経済・雇用</button> <button data-national-agenda="stability">生活・物価</button> <button data-national-agenda="resources">食料・資源</button></div>':'<div class="muted">議題提出は加盟勢力のみ可能です。</div>')+'<div class="muted">決議履行状況：'+((org.resolutions||[]).slice(-3).reverse().map(x=>NATIONAL_POLICY_TYPES[x.kind].label+"："+x.status+(x.status!=="履行中"?"（"+(x.compliance||0)+"%）":"")).join(" ／ ")||"履行中の決議はありません。")+'</div>':'<div class="muted">全国協議が成立すると、参加勢力による継続的な協議機構が設立されます。</div>';
  return orgHtml+'<div class="region"><div><b>全国政策協議</b><small>'+(p?'議題：'+NATIONAL_POLICY_TYPES[p.kind].label+' ／ 参加 '+p.memberIds.length+'勢力 ／ 賛成 '+p.yesIds.length+'・反対 '+p.noIds.length:'現在、投票中の全国協議はありません。')+'</small></div></div>'+
  (recent.length?'<div class="muted">最近の結果：'+recent.map(x=>fmtDateFromDay(x.day)+' '+x.label+' '+(x.expired?'期限切れ':x.passed?'可決':'否決')).join(' ／ ')+'</div>':'<div class="muted">全国協議の開催履歴はまだありません。</div>');
 }
@@ -1430,7 +1431,7 @@ function renderDetail(){
  document.getElementById("savePref").onclick=()=>{s.name=document.getElementById("prefName").value.trim()||s.name;s.color=document.getElementById("prefColor").value;s.relation=document.getElementById("factionRelation").value;if(s.id===playerFactionId)s.relation="neutral";if(s.relation==="subject"&&playerFactionId&&s.id!==playerFactionId){s.subjectOf=playerFactionId;s.subjectAutonomy=s.subjectAutonomy??45;}else if(s.relation!=="subject")s.subjectOf=null;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();};
  const diplomacyTarget=s.id;
  document.querySelectorAll("[data-ai-accept]").forEach(b=>b.onclick=()=>answerAIProposal(b.dataset.aiAccept,true));
- document.querySelectorAll("[data-national-agenda]").forEach(b=>b.onclick=()=>proposeNationalAgenda(s,b.dataset.nationalAgenda));
+ document.querySelectorAll("[data-national-agenda]").forEach(b=>b.onclick=()=>proposeNationalAgenda(factionFor(playerFactionId),b.dataset.nationalAgenda));
  document.querySelectorAll("[data-ai-reject]").forEach(b=>b.onclick=()=>answerAIProposal(b.dataset.aiReject,false));
  document.getElementById("diplomacyAlliance").onclick=()=>diplomaticAction(diplomacyTarget,"alliance");
  document.getElementById("diplomacyEconomic").onclick=()=>diplomaticAction(diplomacyTarget,"economic");

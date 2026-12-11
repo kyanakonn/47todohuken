@@ -217,6 +217,7 @@ function applyCompanyPolicy(actor,text){
 }
 
 const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,originalName:name,color:colors[i%colors.length],relation:"neutral",treasury:100,industry:50,stability:70,populationMillions:(PREF_DEMOGRAPHICS[name]||[1,58,-.002])[0],employmentIndex:(PREF_DEMOGRAPHICS[name]||[1,58,-.002])[1],populationGrowth:(PREF_DEMOGRAPHICS[name]||[1,58,-.002])[2],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:String(i*6+j+1).padStart(3,"0"),label,ownerId:String(i+1).padStart(2,"0"),population:20+((i*13+j*7)%65),economy:35+((i*5+j*3)%55),stability:55+((i*11+j*9)%40),army:0,navy:0,aircraft:0,navalBase:false,airBase:false,divisions:[],airUnits:[],navalUnits:[],production:[]}))}));
+window.__gameStates=states;
 let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionId=null;
 let gameDay=0;
 let eventLog=[];
@@ -1749,10 +1750,10 @@ function renderStaticMapFallback(data){
  const pathRing=ring=>ring.map((p,i)=>{const q=project(p);return(i?"L":"M")+q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")+" Z";
  const visitPoints=(coords,fn)=>{if(typeof coords[0]==="number")fn(coords);else coords.forEach(c=>visitPoints(c,fn));};
  const pathFor=g=>{const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];return polys.map(poly=>poly.map(pathRing).join(" ")).join(" ");};
- const ownerFor=p=>{const st=states.find(x=>x.originalName===p.prefecture),r=st?.regions?.[Number(p.region_index)];return states.find(x=>x.id===(r?.ownerId||st?.id));};
+ const mapStates=window.__gameStates||[];const ownerFor=p=>{const st=mapStates.find(x=>x.originalName===p.prefecture),r=st?.regions?.[Number(p.region_index)];return mapStates.find(x=>x.id===(r?.ownerId||st?.id));};
  const paths=features.map(f=>{const p=f.properties||{},owner=ownerFor(p),fill=owner?.color||"#c9c2b3";return '<path d="'+pathFor(f.geometry)+'" fill="'+fill+'" stroke="#f7f1e5" stroke-width="1.2" fill-rule="evenodd"><title>'+String(p.prefecture||"")+"｜"+String(p.region_name||"")+'</title></path>';}).join("");
  const labelGroups={};features.forEach(f=>{const p=f.properties||{},o=ownerFor(p);if(o)(labelGroups[o.id]??=[]).push(f);});
- const labels=Object.entries(labelGroups).map(([id,fs])=>{const owner=states.find(x=>x.id===id);let ax=0,ay=0,n=0,minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;fs.forEach(f=>visitPoints(f.geometry.coordinates,p=>{ax+=p[0];ay+=p[1];n++;minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1]);}));if(!n)return "";const pt=project([ax/n,ay/n]),area=Math.max(.01,(maxx-minx)*(maxy-miny)),font=Math.max(11,Math.min(25,10+Math.sqrt(area)*2.2));return '<text x="'+pt[0].toFixed(1)+'" y="'+pt[1].toFixed(1)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+font.toFixed(1)+'" font-weight="700" fill="#302719" stroke="#fff8e8" stroke-width="3" paint-order="stroke">'+owner.name+'</text>';}).join("");
+ const labels=Object.entries(labelGroups).map(([id,fs])=>{const owner=mapStates.find(x=>x.id===id);let ax=0,ay=0,n=0,minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;fs.forEach(f=>visitPoints(f.geometry.coordinates,p=>{ax+=p[0];ay+=p[1];n++;minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1]);}));if(!n)return "";const pt=project([ax/n,ay/n]),area=Math.max(.01,(maxx-minx)*(maxy-miny)),font=Math.max(11,Math.min(25,10+Math.sqrt(area)*2.2));return '<text x="'+pt[0].toFixed(1)+'" y="'+pt[1].toFixed(1)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+font.toFixed(1)+'" font-weight="700" fill="#302719" stroke="#fff8e8" stroke-width="3" paint-order="stroke">'+owner.name+'</text>';}).join("");
  el.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="勢力別に色分けした日本地図" style="width:100%;height:100%;display:block;background:#edf2f3"><g>'+paths+labels+'</g></svg>';
  const note=document.querySelector(".map-note");if(note)note.textContent="簡易地図表示（地図ライブラリ未接続）。再読み込みで通常地図を試せます。";
 }

@@ -40,12 +40,30 @@ main{height:var(--workspace-height,calc(100dvh - 84px));min-height:560px;display
 .timeline-content{width:min(930px,calc(100% - 32px));margin:28px auto 90px}.timeline-intro{margin:0 0 22px;padding:0 12px}.timeline-intro small{color:#9b6b34;letter-spacing:.18em;font-weight:700}.timeline-intro h1{font-size:clamp(24px,4vw,36px);margin:7px 0}.timeline-intro p{color:#806b4b;font-size:14px}
 .timeline-article{background:#dfc9a8;border:1px solid #d0b78e;border-radius:19px;padding:19px 22px;margin:0 0 18px;box-shadow:0 2px 4px #5c43221a;line-height:1.9}.timeline-article-meta{display:inline-flex;align-items:center;gap:7px;background:#d2b993;color:#865729;border-radius:18px;padding:3px 12px;font-size:13px}.timeline-article h2{font-size:clamp(19px,2.6vw,25px);margin:8px 0 15px}.timeline-article .timeline-location{font-weight:700;margin:0 0 12px}.timeline-article p{margin:0;color:#4d3a25;font-size:15px;white-space:pre-wrap}.timeline-article .timeline-kind{font-family:system-ui,sans-serif;font-size:11px;color:#8d6b3e;margin-top:14px}.timeline-empty{padding:36px 20px;text-align:center;background:#e7d5b6;border:1px dashed #b99b69;border-radius:18px;color:#806b4b}
 @media(max-width:600px){.timeline-top{height:58px;padding:8px 12px}.timeline-top strong{font-size:15px}.timeline-content{width:calc(100% - 20px);margin-top:18px}.timeline-article{padding:15px;border-radius:14px}.timeline-article p{font-size:14px}}
+
+.faction-picker{position:fixed;inset:0;z-index:4800;background:radial-gradient(ellipse at 50% 0%,#fff4d9 0,#f4e4c4 55%,#ead5ad 100%);color:#342516;display:flex;flex-direction:column;overflow:hidden;font-family:Georgia,"Noto Serif JP",serif}
+.faction-picker[hidden]{display:none}
+.picker-top{flex:0 0 auto;display:grid;grid-template-columns:1fr 3fr 1fr;align-items:center;padding:18px 24px 14px;background:#f8ecd2d9;border-bottom:1px solid #c6a879;text-align:center}
+.picker-top>button{justify-self:start}.picker-top small{font:700 10px system-ui;letter-spacing:.2em;color:#926a36}.picker-top h1{font-size:clamp(22px,3vw,34px);margin:6px 0 0}
+.picker-layout{width:min(1200px,calc(100% - 40px));margin:20px auto 96px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);gap:26px;min-height:0;flex:1}
+.picker-list-area{display:flex;flex-direction:column;min-height:0}.picker-filters{display:flex;gap:10px;margin-bottom:12px}.picker-tabs{display:flex;border:1px solid #cbb184;background:#ead8b7;border-radius:30px;padding:3px;flex:0 0 auto}.picker-tabs button{border:0;background:transparent;border-radius:22px;padding:7px 14px;font-size:12px}.picker-tabs button.active{background:#965a20;color:#fff}.picker-filters input{min-width:0;flex:1;border:1px solid #cbb184;border-radius:25px;background:#f8edda;padding:9px 16px;color:#49351d}
+.faction-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:auto;padding:2px 6px 12px 2px;align-content:start}
+.faction-card{padding:0;text-align:left;overflow:hidden;border:2px solid #d5c098;border-radius:16px;background:#f5e8c9;transition:border-color .12s,transform .12s;min-width:0}
+.faction-card:hover{transform:translateY(-2px)}.faction-card.selected{border:3px solid #9a5c21;box-shadow:0 0 0 2px #9a5c2230}
+.faction-emblem{height:118px;display:grid;place-items:center;color:white;font-size:46px;font-weight:900;text-shadow:0 2px 3px #0003}
+.faction-card-body{padding:9px 10px 12px}.faction-card-body b{display:block;font-size:16px;margin-bottom:4px}.faction-card-body small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#715a3a;font:11px/1.55 system-ui}
+.faction-preview{background:linear-gradient(145deg,#dfc9a7,#e8d7b9);border:2px solid #bd9560;border-radius:24px;box-shadow:0 8px 20px #5d421b1a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;min-height:300px;overflow:auto}
+.preview-placeholder{display:grid;gap:10px;justify-items:center;color:#80643d}.preview-placeholder span{font-size:42px}.preview-placeholder small{font-size:12px}
+.preview-emblem{width:110px;height:110px;border-radius:24px;display:grid;place-items:center;color:#fff;font-size:54px;font-weight:900;box-shadow:0 5px 14px #0002;margin-bottom:16px}.faction-preview h2{font-size:27px;margin:0 0 8px}.faction-preview p{font:13px/1.8 system-ui;color:#5c482d;margin:0 0 16px}.preview-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%;margin-top:8px}.preview-stat{background:#f6ead3a6;border:1px solid #d0b88f;border-radius:10px;padding:9px;font:11px system-ui}.preview-stat b{display:block;font:700 19px Georgia}
+.picker-bottom{position:fixed;bottom:0;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(90deg,#f5e8ceee,#dfc39ddd);border-top:1px solid #c5a779;backdrop-filter:blur(8px)}
+.picker-bottom #confirmFaction{min-width:min(360px,55vw);padding:13px 20px;background:linear-gradient(#b97a37,#804719);color:white;border:1px solid #78451b;font-weight:700}.picker-bottom #confirmFaction:disabled{background:#bda98c;color:#fff;opacity:1}
+@media(max-width:760px){.picker-top{grid-template-columns:auto 1fr auto;padding:12px}.picker-top h1{font-size:22px}.picker-layout{grid-template-columns:1fr;width:calc(100% - 20px);gap:12px;margin:12px auto 110px}.faction-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.faction-emblem{height:88px;font-size:36px}.faction-preview{min-height:170px;padding:14px}.preview-emblem{width:60px;height:60px;font-size:30px;margin-bottom:7px}.faction-preview h2{font-size:20px}.faction-preview p{font-size:11px;margin-bottom:6px}.preview-stats{grid-template-columns:repeat(4,1fr);gap:4px}.preview-stat{padding:5px 2px;font-size:9px}.preview-stat b{font-size:14px}.picker-bottom{gap:8px;padding:9px 10px}.picker-bottom #confirmFaction{min-width:46vw;padding:12px 8px;font-size:12px}}
+@media(max-width:420px){.faction-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.faction-emblem{height:76px}.picker-filters{gap:5px}.picker-tabs button{padding:7px 9px}}
 </style>
 </head>
 <body>
 <header><div class="brand">47都道府県バトル</div><div class="header-right">
-<label class="start-select-label">プレイ勢力<select id="playerSelect" aria-label="プレイヤー勢力"></select></label>
-<button id="startBtn">この勢力で開始</button>
+<button id="openFactionPicker" type="button">プレイ勢力を選択</button><select id="playerSelect" aria-label="プレイヤー勢力" hidden></select><button id="startBtn">この勢力で開始</button>
 
 <button id="saveNow">保存</button><span id="saveStatus" role="status">未保存</span>
 <button id="helpBtn">遊び方</button><button id="newGameBtn">新規ゲーム</button>
@@ -59,6 +77,17 @@ main{height:var(--workspace-height,calc(100dvh - 84px));min-height:560px;display
 <h3>6. セーブ</h3><p>進行・設定はブラウザー内に自動保存されます。上部の「保存」から手動保存もできます。同じブラウザー・端末で続きから遊べます。</p>
 <p class="muted">「新規ゲーム」はこのゲームの保存データを削除して最初から開始します。元に戻せないため確認画面が表示されます。</p>
 </div></dialog>
+<section id="factionPicker" class="faction-picker" hidden aria-label="プレイ勢力選択">
+ <header class="picker-top"><button id="pickerBack" type="button">← 戻る</button><div><small>47 PREFECTURES • CHOOSE YOUR SIDE</small><h1>あなたは誰になりますか</h1></div><span></span></header>
+ <div class="picker-layout">
+  <div class="picker-list-area">
+   <div class="picker-filters"><div class="picker-tabs"><button type="button" class="active" data-filter="popular">人気</button><button type="button" data-filter="all">すべて</button></div><input id="factionSearch" type="search" placeholder="都道府県を検索" autocomplete="off"></div>
+   <div id="factionCards" class="faction-cards"></div>
+  </div>
+  <aside id="factionPreview" class="faction-preview"><div class="preview-placeholder"><span>♙</span><b>都道府県を選択してください</b><small>選ぶと、ここに詳しい紹介が表示されます</small></div></aside>
+ </div>
+ <footer class="picker-bottom"><div id="selectedFactionCaption">プレイ勢力が選択されていません</div><button id="confirmFaction" type="button" disabled>勢力を選んでください</button></footer>
+</section>
 <main>
 <section class="panel" id="leftPanel"><h2>勢力・都道府県</h2><div class="panel-body">
 <div class="statgrid"><div class="stat"><span class="muted">都道府県</span><b>47</b></div><div class="stat"><span class="muted">管理地域</span><b>282</b></div></div>
@@ -230,12 +259,7 @@ function applyCompanyPolicy(actor,text){
 const states=prefNames.map((name,i)=>({id:String(i+1).padStart(2,"0"),name,originalName:name,color:colors[i%colors.length],relation:"neutral",treasury:100,industry:50,stability:70,populationMillions:(PREF_DEMOGRAPHICS[name]||[1,58,-.002])[0],employmentIndex:(PREF_DEMOGRAPHICS[name]||[1,58,-.002])[1],populationGrowth:(PREF_DEMOGRAPHICS[name]||[1,58,-.002])[2],regions:(areaNames[name]||["北部","北東部","東部","南部","西部","中心部"]).map((label,j)=>({id:String(i*6+j+1).padStart(3,"0"),label,ownerId:String(i+1).padStart(2,"0"),population:20+((i*13+j*7)%65),economy:35+((i*5+j*3)%55),stability:55+((i*11+j*9)%40),army:0,navy:0,aircraft:0,navalBase:false,airBase:false,divisions:[],airUnits:[],navalUnits:[],production:[]}))}));
 window.__gameStates=states;
 let selected=11,selectedRegion=0,geoLayer=null,divisionLayer=null,playerFactionId=null;
-document.getElementById("startBtn").onclick=()=>{
- const sel=document.getElementById("playerSelect");
- if(!sel||!sel.value){alert("プレイ勢力を選択してください。");sel?.focus();return;}
- try{choosePlayer(sel.value);}
- catch(err){console.error("Game start failed:",err);alert("ゲーム開始時にエラーが発生しました："+(err?.message||err));}
-};
+document.getElementById("startBtn").onclick=()=>{const sel=document.getElementById("playerSelect");if(!sel?.value){document.getElementById("factionPicker")?.removeAttribute("hidden");return;}try{choosePlayer(sel.value);}catch(err){console.error("Game start failed:",err);alert("ゲーム開始時にエラーが発生しました："+(err?.message||err));}};
 let gameDay=0;
 let eventLog=[];
 let activeMoves=[];
@@ -1760,7 +1784,54 @@ document.getElementById("gmClear").onclick=()=>document.getElementById("gmLog").
 async function loadRegionMap(){const note=document.querySelector(".map-note");try{let response=await fetch(new URL("data/regions.geojson",location.href),{cache:"no-store"});if(!response.ok)response=await fetch("/data/regions.geojson",{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const data=await response.json();if(!data.features||!data.features.length)throw Error("地図データが空です");initMap(data);setTimeout(()=>{map.invalidateSize(true);if(geoLayer){const bounds=geoLayer.getBounds();map.fitBounds(bounds,{padding:[18,18],maxZoom:6});map.setMaxBounds(bounds.pad(0.12));}},250);}catch(e){note.textContent="地図データを読み込めません："+e.message;console.error("Map load failed:",e);const b=document.createElement("button");b.textContent="地図を再読み込み";b.onclick=loadRegionMap;note.appendChild(b);}}
 loadRegionMap();
 const playerSelect=document.getElementById("playerSelect");
+
 playerSelect.innerHTML='<option value="">プレイ勢力を選択</option>'+states.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join("");
+playerSelect.disabled=false;
+let pickerFilter="popular",pickerSelected=playerFactionId||"",pickerSearch="";
+const popularFactionIds=["01","23","13","27","12","40","14","11","22","04"];
+const factionEmblems={"01":"✦","23":"✿","13":"卍","27":"◆","12":"✧","40":"◈","14":"雪","11":"🌿","22":"八","04":"✺"};
+function factionDescription(st){
+ const r=st.regions.reduce((a,x)=>a+x.population,0),eco=Math.round(st.regions.reduce((a,x)=>a+x.economy,0)/Math.max(1,st.regions.length));
+ return st.name+"を中心に、"+st.regions.map(x=>x.label).slice(0,3).join("・")+"などの地域を持つ勢力。人口規模や産業基盤、地域の安定度を活かした運営が求められます。";
+}
+function renderFactionPicker(){
+ const root=document.getElementById("factionCards");root.replaceChildren();
+ const q=pickerSearch.trim().toLowerCase();
+ const list=states.filter(st=>(pickerFilter==="all"||popularFactionIds.includes(st.id))&&(!q||st.name.toLowerCase().includes(q)||st.originalName.toLowerCase().includes(q)));
+ for(const st of list){
+  const card=document.createElement("button");card.type="button";card.className="faction-card"+(pickerSelected===st.id?" selected":"");
+  const emblem=document.createElement("div");emblem.className="faction-emblem";emblem.style.background=st.color;emblem.textContent=factionEmblems[st.id]||st.name.slice(0,1);
+  const body=document.createElement("div");body.className="faction-card-body";const name=document.createElement("b");name.textContent=st.name;const desc=document.createElement("small");desc.textContent=factionDescription(st);body.append(name,desc);card.append(emblem,body);
+  card.onclick=()=>{pickerSelected=st.id;renderFactionPicker();renderFactionPreview(st);};
+  root.appendChild(card);
+ }
+ if(!list.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="該当する都道府県がありません。";root.appendChild(empty);}
+ const selected=states.find(st=>st.id===pickerSelected);
+ document.getElementById("selectedFactionCaption").textContent=selected?selected.name+"を選択中":"プレイ勢力が選択されていません";
+ document.getElementById("confirmFaction").disabled=!selected;
+ document.getElementById("confirmFaction").textContent=selected?selected.name+"でゲームを開始":"勢力を選んでください";
+ document.querySelectorAll(".picker-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.filter===pickerFilter));
+}
+function renderFactionPreview(st){
+ const box=document.getElementById("factionPreview");box.replaceChildren();
+ const emblem=document.createElement("div");emblem.className="preview-emblem";emblem.style.background=st.color;emblem.textContent=factionEmblems[st.id]||st.name.slice(0,1);
+ const h=document.createElement("h2");h.textContent=st.name;
+ const p=document.createElement("p");p.textContent=factionDescription(st);
+ const stats=document.createElement("div");stats.className="preview-stats";
+ const avg=(key)=>Math.round(st.regions.reduce((a,r)=>a+(Number(r[key])||0),0)/Math.max(1,st.regions.length));
+ [["地域数",st.regions.length],["人口指標",Math.round(st.populationMillions*10)/10],["経済力",avg("economy")],["安定度",avg("stability")]].forEach(([label,value])=>{const item=document.createElement("div");item.className="preview-stat";const b=document.createElement("b");b.textContent=value;const small=document.createElement("span");small.textContent=label;item.append(b,small);stats.appendChild(item);});
+ box.append(emblem,h,p,stats);
+}
+function openFactionPicker(){pickerSearch="";document.getElementById("factionSearch").value="";pickerSelected=playerFactionId||"";pickerFilter="popular";renderFactionPicker();const selected=states.find(st=>st.id===pickerSelected);const preview=document.getElementById("factionPreview");if(selected)renderFactionPreview(selected);else{preview.innerHTML='<div class="preview-placeholder"><span>♙</span><b>都道府県を選択してください</b><small>選ぶと、ここに詳しい紹介が表示されます</small></div>';}document.getElementById("factionPicker").hidden=false;document.body.style.overflow="hidden";}
+function closeFactionPicker(){document.getElementById("factionPicker").hidden=true;document.body.style.overflow="";}
+document.getElementById("openFactionPicker").onclick=openFactionPicker;
+document.getElementById("pickerBack").onclick=closeFactionPicker;
+document.querySelectorAll(".picker-tabs button").forEach(b=>b.onclick=()=>{pickerFilter=b.dataset.filter;renderFactionPicker();});
+document.getElementById("factionSearch").addEventListener("input",e=>{pickerSearch=e.target.value;renderFactionPicker();});
+document.getElementById("confirmFaction").onclick=()=>{const st=states.find(x=>x.id===pickerSelected);if(!st)return;playerSelect.value=st.id;closeFactionPicker();choosePlayer(st.id);document.getElementById("openFactionPicker").textContent="プレイ勢力："+st.name;};
+document.getElementById("startBtn").onclick=()=>{if(!playerSelect.value){openFactionPicker();return;}try{choosePlayer(playerSelect.value);}catch(err){console.error("Game start failed:",err);alert("ゲーム開始時にエラーが発生しました："+(err?.message||err));}};
+if(playerFactionId&&factionFor(playerFactionId)){playerSelect.value=playerFactionId;const st=factionFor(playerFactionId);document.getElementById("startBtn").textContent="プレイ中："+st.name;document.getElementById("openFactionPicker").textContent="プレイ勢力："+st.name;}
+
 playerSelect.disabled=false;
 if(playerFactionId&&factionFor(playerFactionId)){playerSelect.value=playerFactionId;const s=factionFor(playerFactionId);document.getElementById("startBtn").textContent="プレイ中："+s.name;}
 playerSelect.addEventListener("change",()=>{if(playerSelect.value)document.getElementById("startBtn").disabled=false;});

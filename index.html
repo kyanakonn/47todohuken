@@ -740,12 +740,13 @@ function resolveBlocPolicyVote(p,player,accept){
 }
 function runBlocPolicyDecisions(){
  for(const bloc of diplomaticBlocs){
+  if(bloc.pendingPolicy&&gameDay-(bloc.pendingPolicy.createdDay||gameDay)>90){const expiredId=bloc.pendingPolicy.id;bloc.pendingPolicy=null;bloc.lastPolicyDay=gameDay-120;aiDiplomacyProposals=aiDiplomacyProposals.filter(p=>p.id!==expiredId);}
   const ms=(bloc.memberIds||[]).map(factionFor).filter(Boolean);
   if(ms.length<2||bloc.pendingPolicy||gameDay-(bloc.lastPolicyDay||0)<120)continue;
   const kind=blocPolicyCandidate(bloc);if(!kind)continue;
   const scores=ms.map(m=>({m,score:blocPolicySupport(m,kind)})),yes=scores.filter(x=>x.score>=24).map(x=>x.m.id),no=scores.filter(x=>x.score<24).map(x=>x.m.id);
   const player=ms.find(m=>m.id===playerFactionId);
-  const pending={id:"BLOCPOL"+gameDay+"-"+bloc.id,kind,memberIds:ms.map(m=>m.id),yesIds:yes.filter(id=>id!==playerFactionId),noIds:no.filter(id=>id!==playerFactionId),votedIds:ms.filter(m=>m.id!==playerFactionId).map(m=>m.id)};
+  const pending={id:"BLOCPOL"+gameDay+"-"+bloc.id,createdDay:gameDay,kind,memberIds:ms.map(m=>m.id),yesIds:yes.filter(id=>id!==playerFactionId),noIds:no.filter(id=>id!==playerFactionId),votedIds:ms.filter(m=>m.id!==playerFactionId).map(m=>m.id)};
   if(player){
    bloc.pendingPolicy=pending;const lead=ms.find(m=>m.id!==playerFactionId)||player;
    aiDiplomacyProposals.unshift({id:pending.id,fromId:lead.id,toId:playerFactionId,action:"blocPolicy",blocId:bloc.id,blocName:bloc.name,kind,reason:BLOC_POLICY_TYPES[kind].description+"。AI加盟勢力の賛否は先に集計済みです。あなたの投票で最終決定します。",day:gameDay,expires:gameDay+90});

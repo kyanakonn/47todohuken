@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#efe2c4">
 <title>47都道府県バトル</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=()=>{this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'};this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
 <style>
 :root{--paper:#f3e7cb;--paper2:#e7d4ad;--ink:#49351d;--gold:#9a6b32;--line:#b99b69;--bg:#f7f8f8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -1728,7 +1728,7 @@ function renderStaticMapFallback(data){
  const visit=c=>{if(typeof c[0]==="number"){minX=Math.min(minX,c[0]);maxX=Math.max(maxX,c[0]);minY=Math.min(minY,c[1]);maxY=Math.max(maxY,c[1]);}else c.forEach(visit);};
  features.forEach(f=>visit(f.geometry.coordinates));
  const width=1000,height=1100,pad=24,cos=Math.cos((minY+maxY)/2*Math.PI/180);
- const project=p=>[pad+(p[0]-minX)*cos/(maxX-minX*cos+1e-9)*(width-2*pad),height-pad-(p[1]-minY)/(maxY-minY+1e-9)*(height-2*pad)];
+ const project=p=>[pad+(p[0]-minX)*cos/((maxX-minX)*cos+1e-9)*(width-2*pad),height-pad-(p[1]-minY)/(maxY-minY+1e-9)*(height-2*pad)];
  const colors=["#d6a0a0","#8fb4cb","#a9c89a","#d8c28c","#b8a1ce","#83bdb8"];
  const pathRing=ring=>ring.map((p,i)=>{const q=project(p);return(i?"L":"M")+q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")+" Z";
  const pathFor=g=>{const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];return polys.map(poly=>poly.map(pathRing).join(" ")).join(" ");};

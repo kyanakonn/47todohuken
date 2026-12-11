@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#efe2c4">
 <title>47都道府県バトル</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
 <style>
 :root{--paper:#f3e7cb;--paper2:#e7d4ad;--ink:#49351d;--gold:#9a6b32;--line:#b99b69;--bg:#f7f8f8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -61,7 +61,7 @@ main{height:var(--workspace-height,calc(100dvh - 84px));min-height:560px;display
 <div id="mapwrap"><div class="datebar" id="datebar"><button type="button" class="date-arrow" id="dateBack">‹</button><span id="mapDate">2026年4月1日</span><button type="button" class="date-arrow" id="dateForward">›</button><div id="timeFlow" class="time-flow" hidden><b>時間の流れ</b><div class="time-options"><button type="button" data-days="1">1日</button><button type="button" data-days="7">1週間</button><button type="button" data-days="30">1か月</button><button type="button" data-days="90">3か月</button><button type="button" data-days="180">6か月</button></div><label>送信後に進む日数 <input id="timeDays" type="number" min="1" max="365" value="7"></label><small>行動の送信後に指定日数だけ進みます。</small></div></div><div id="map"></div><div class="gm-panel" id="gmPanel"><div class="gm-head"><span>GM｜行動・ニュース</span><button id="gmClear" type="button">ログ消去</button></div><div class="gm-log" id="gmLog" aria-live="polite"></div><div class="gm-actions" id="gmActions"><div class="gm-action-row"><span>1</span><textarea class="gm-action-input" placeholder="例：千葉県の産業と教育に投資する。"></textarea><button type="button" class="remove-action">×</button></div></div><div class="gm-compose"><button id="addAction" type="button">＋</button><button id="gmSend" type="button">行動を送信</button></div></div><div class="map-note">自国の師団のみアイコン表示。国名・6地域名を地図上に表示。</div></div>
 <section class="panel" id="rightPanel"><h2 id="detailTitle">都道府県情報</h2><div class="panel-body" id="detail"><p class="muted">地図または左の一覧から都道府県を選択してください。</p></div></section>
 </main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'"></script>\n<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
 <script>
 const prefNames=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
 const areaNames={

@@ -243,7 +243,7 @@ if(playerFactionId){const restoredPlayerIndex=states.findIndex(x=>x.id===playerF
 document.getElementById("dateLabel").textContent=fmtDate();
 document.getElementById("mapDate").textContent=fmtDate();
 for(const faction of states){if(!faction.aiStrategy){faction.aiStrategy=null;faction.aiStrategyChangedDay=0;}}
-const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);
+const map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([36.4,138.2],5);window._worldMap=map;
 const stateFor=n=>states.find(s=>s.originalName===n||s.name===n);
 const factionFor=id=>states.find(s=>s.id===id);
 const regionFor=(pref,i)=>stateFor(pref)?.regions[i];
@@ -1679,14 +1679,14 @@ function attachPanelControls(panel,title){
  const head=panel.querySelector("h2")||panel.querySelector(".gm-head");if(!head)return;
  const tools=document.createElement("span");tools.className="panel-tools";
  const collapse=document.createElement("button");collapse.type="button";collapse.textContent="−";collapse.title="折りたたむ";
- collapse.onclick=()=>{panel.classList.toggle("collapsed");collapse.textContent=panel.classList.contains("collapsed")?"+":"−";setTimeout(()=>{if(window.map)map.invalidateSize(true);},120);};
+ collapse.onclick=()=>{panel.classList.toggle("collapsed");collapse.textContent=panel.classList.contains("collapsed")?"+":"−";setTimeout(()=>{if(window._worldMap)window._worldMap.invalidateSize(true);},120);};
  const full=document.createElement("button");full.type="button";full.textContent="□";full.title="全画面";
  full.onclick=()=>{panel.classList.toggle("fullscreen-panel");full.textContent=panel.classList.contains("fullscreen-panel")?"▣":"□";setTimeout(()=>{if(window.map)map.invalidateSize(true);},120);};
  const hide=document.createElement("button");hide.type="button";hide.textContent="×";hide.title="非表示";
  hide.onclick=()=>{panel.classList.add("panel-hidden");let restore=document.getElementById("restore-"+panel.id);if(!restore){restore=document.createElement("button");restore.id="restore-"+panel.id;restore.className="panel-restore";restore.textContent=title+"を表示";restore.style.cssText="position:fixed;z-index:1800;left:8px;bottom:8px;padding:9px 12px;border-radius:9px;background:#80501f;color:white";restore.onclick=()=>{panel.classList.remove("panel-hidden");restore.remove();setTimeout(()=>{if(window.map)map.invalidateSize(true);},120);};document.body.appendChild(restore);}};
  tools.append(collapse,full,hide);head.appendChild(tools);
  const size=document.createElement("div");size.className="panel-size-control";size.innerHTML='<span>サイズ</span><input type="range" min="180" max="850" value="'+(panel.id==="leftPanel"?300:340)+'" aria-label="'+title+'のサイズ">';
- size.querySelector("input").oninput=e=>{if(panel.id==="gmPanel"){panel.style.width=e.target.value+"px";}else{panel.style.width=e.target.value+"px";}setTimeout(()=>{if(window.map)map.invalidateSize(true);},80);};
+ size.querySelector("input").oninput=e=>{if(panel.id==="gmPanel"){panel.style.width=e.target.value+"px";}else{panel.style.width=e.target.value+"px";const main=document.querySelector("main"),left=document.getElementById("leftPanel"),right=document.getElementById("rightPanel");main.style.gridTemplateColumns=(left.classList.contains("panel-hidden")?"0px":(left.style.width||"300px"))+" minmax(280px,1fr) "+(right.classList.contains("panel-hidden")?"0px":(right.style.width||"320px"));}setTimeout(()=>{if(window._worldMap)window._worldMap.invalidateSize(true);},80);};
  panel.appendChild(size);
 }
 document.querySelectorAll(".panel").forEach(p=>attachPanelControls(p,p.id==="leftPanel"?"勢力一覧":"設定"));

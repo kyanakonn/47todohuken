@@ -714,7 +714,7 @@ function resolveNationalConference(proposal,playerAccept){
  const pending=nationalConference.pending;
  if(!pending||pending.id!==proposal.id)return false;
  const playerId=playerFactionId;
- if(!pending.votedIds.includes(playerId)){
+ if(pending.memberIds.includes(playerId)&&!pending.votedIds.includes(playerId)){
   pending.votedIds.push(playerId);
   (playerAccept?pending.yesIds:pending.noIds).push(playerId);
  }

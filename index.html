@@ -59,6 +59,22 @@ main{height:var(--workspace-height,calc(100dvh - 84px));min-height:560px;display
 .picker-bottom #confirmFaction{min-width:min(360px,55vw);padding:13px 20px;background:linear-gradient(#b97a37,#804719);color:white;border:1px solid #78451b;font-weight:700}.picker-bottom #confirmFaction:disabled{background:#bda98c;color:#fff;opacity:1}
 @media(max-width:760px){.picker-top{grid-template-columns:auto 1fr auto;padding:12px}.picker-top h1{font-size:22px}.picker-layout{grid-template-columns:1fr;width:calc(100% - 20px);gap:12px;margin:12px auto 110px}.faction-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.faction-emblem{height:88px;font-size:36px}.faction-preview{min-height:170px;padding:14px}.preview-emblem{width:60px;height:60px;font-size:30px;margin-bottom:7px}.faction-preview h2{font-size:20px}.faction-preview p{font-size:11px;margin-bottom:6px}.preview-stats{grid-template-columns:repeat(4,1fr);gap:4px}.preview-stat{padding:5px 2px;font-size:9px}.preview-stat b{font-size:14px}.picker-bottom{gap:8px;padding:9px 10px}.picker-bottom #confirmFaction{min-width:46vw;padding:12px 8px;font-size:12px}}
 @media(max-width:420px){.faction-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.faction-emblem{height:76px}.picker-filters{gap:5px}.picker-tabs button{padding:7px 9px}}
+
+.workspace-left-tabs{display:flex;gap:6px;padding:8px;background:#e8d8b7;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.workspace-left-tabs button{flex:1;padding:8px 6px;border:1px solid #bca77f;border-radius:9px;background:#f7ecd4;color:#5d4527;font-size:12px}
+.workspace-left-tabs button[aria-selected="true"]{background:#80501f;color:#fff}
+#leftPanel #gmPanel{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:auto!important;max-height:none!important;min-height:360px;flex:1;display:flex;border:0;border-radius:0;box-shadow:none;background:transparent}
+#leftPanel #gmPanel[hidden]{display:none!important}
+#leftPanel #gmPanel .gm-head{display:flex;flex-wrap:wrap}
+#leftPanel #gmPanel .panel-size-control{display:none}
+#leftPanel #gmPanel .gm-log{min-height:160px;max-height:none}
+#leftPanel #gmPanel .gm-entry{padding:11px 12px;border-radius:13px;background:#e1cdae;border-color:#d1b88f;font:13px/1.75 Georgia,"Noto Serif JP",serif}
+#leftPanel #gmPanel .gm-entry small{color:#986c37}
+#leftPanel #gmPanel .gm-actions{padding:9px;background:#f2e2c2;border-top:1px solid var(--line)}
+#leftPanel #gmPanel .gm-compose{flex-wrap:wrap}
+#leftPanel #gmPanel .gm-compose #gmSend{flex:1}
+#leftPanel .panel-body[hidden]{display:none!important}
+@media(max-width:900px){#leftPanel #gmPanel{min-height:320px;max-height:55dvh}#leftPanel #gmPanel .gm-log{max-height:36dvh}}
 </style>
 </head>
 <body>
@@ -1763,6 +1779,16 @@ function attachPanelControls(panel,title){
 }
 document.querySelectorAll(".panel").forEach(p=>attachPanelControls(p,p.id==="leftPanel"?"勢力一覧":"設定"));
 attachPanelControls(document.getElementById("gmPanel"),"GM");
+(function setupTimelineWorkspace(){
+ const left=document.getElementById("leftPanel"),prefBody=left.querySelector(".panel-body"),gm=document.getElementById("gmPanel");
+ if(!left||!prefBody||!gm)return;
+ const tabs=document.createElement("div");tabs.className="workspace-left-tabs";tabs.innerHTML='<button type="button" data-left-tab="timeline" aria-selected="true">タイムライン</button><button type="button" data-left-tab="factions" aria-selected="false">勢力・都道府県</button>';
+ left.insertBefore(tabs,prefBody);left.appendChild(gm);
+ const activate=name=>{const timeline=name==="timeline";prefBody.hidden=timeline;gm.hidden=!timeline;tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.leftTab===name)));};
+ tabs.querySelector('[data-left-tab="timeline"]').onclick=()=>activate("timeline");
+ tabs.querySelector('[data-left-tab="factions"]').onclick=()=>activate("factions");
+ activate("timeline");
+})();
 
 const mapTools=document.createElement("div");mapTools.className="map-tools";mapTools.innerHTML='<button type="button" id="mapCollapse" title="地図を縮小">縮小</button><button type="button" id="mapFullscreen">全画面</button><button type="button" id="mapHide" title="地図を非表示">×</button><label>地図サイズ <input id="mapSize" type="range" min="35" max="100" value="78"></label>';document.getElementById("mapwrap").appendChild(mapTools);
 document.getElementById("mapCollapse").onclick=()=>{const w=document.getElementById("mapwrap");w.classList.toggle("map-collapsed");document.getElementById("mapCollapse").textContent=w.classList.contains("map-collapsed")?"拡大":"縮小";setTimeout(()=>map.invalidateSize(true),120);};

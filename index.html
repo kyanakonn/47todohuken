@@ -1633,6 +1633,32 @@ document.getElementById("contactResistance").onclick=()=>contactResistance(docum
 
  document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>selectRegion(Number(b.dataset.region)));
  document.querySelectorAll("[data-div]").forEach(b=>b.onclick=()=>{const d=(r.divisions||[]).find(x=>x.id===b.dataset.div);if(!d)return;document.getElementById("divisionEditor").innerHTML='<label class="field">師団名<input id="divName" value="'+d.name.replace(/"/g,"&quot;")+'"></label><label class="field">兵員数<input id="divPersonnel" type="number" min="100" max="100000" step="100" value="'+d.personnel+'"></label><label class="field">練度レベル（1〜5）<input id="divExperience" type="number" min="1" max="5" value="'+d.experience+'"></label><label class="field">兵器品質レベル（1〜5）<input id="divEquipment" type="number" min="1" max="5" value="'+d.equipment+'"></label><label class="field">士気（0〜100）<input id="divMorale" type="number" min="0" max="100" value="'+(d.morale??100)+'"></label><div class="stat">算出戦闘力<b>'+Math.round(divisionPower(d)).toLocaleString("ja-JP")+'</b></div><button id="saveDivision">師団情報を保存</button><button id="removeDivision">解散</button><button id="testBattle">仮想戦闘力を確認</button><p id="battleResult" class="muted"></p>';document.getElementById("saveDivision").onclick=()=>{d.name=document.getElementById("divName").value.trim()||d.name;d.personnel=Math.max(100,Math.min(100000,Number(document.getElementById("divPersonnel").value)||100));d.experience=Math.max(1,Math.min(5,Number(document.getElementById("divExperience").value)||1));d.equipment=Math.max(1,Math.min(5,Number(document.getElementById("divEquipment").value)||1));d.morale=Math.max(0,Math.min(100,Number(document.getElementById("divMorale").value)||0));saveGame();renderDetail();refreshDivisions();};document.getElementById("removeDivision").onclick=()=>{r.divisions=r.divisions.filter(x=>x.id!==d.id);saveGame();renderDetail();refreshDivisions();};document.getElementById("testBattle").onclick=()=>{document.getElementById("battleResult").textContent="この師団のゲーム内戦闘力："+Math.round(divisionPower(d)).toLocaleString("ja-JP")+"（兵員・練度・装備品質を反映）。実際の戦闘は相手地域を選択し、陸上戦などの操作から実行できます。";};});
+
+ buildDetailTabs();
+}
+function buildDetailTabs(){
+ const root=document.getElementById("detail");if(!root)return;
+ root.querySelectorAll(":scope > .panel-tabbar,:scope > .panel-tabpage").forEach(n=>n.remove());
+ const nodes=[...root.childNodes].filter(n=>!(n.nodeType===1&&n.classList.contains("panel-tabbar")));
+ if(!nodes.length)return;
+ const groups=[{id:"faction",label:"勢力・外交",nodes:[]},{id:"regions",label:"地域・師団",nodes:[]},{id:"operations",label:"移動・戦闘",nodes:[]}];
+ let current=0;
+ for(const node of nodes){
+  if(node.nodeType===1&&node.tagName==="H3"){
+   const title=node.textContent||"";
+   if(title.includes("6つの地域"))current=1;
+   else if(title.includes("師団移動")||title.includes("陸上戦")||title.includes("航空戦"))current=2;
+  }
+  groups[current].nodes.push(node);
+ }
+ const bar=document.createElement("div");bar.className="panel-tabbar";bar.setAttribute("role","tablist");bar.setAttribute("aria-label","設定カテゴリー");
+ const pages=[];
+ groups.forEach((g,i)=>{
+  const page=document.createElement("div");page.className="panel-tabpage";page.dataset.tab=g.id;
+  g.nodes.forEach(n=>page.appendChild(n));page.hidden=i!==0;pages.push(page);
+  const b=document.createElement("button");b.type="button";b.textContent=g.label;b.setAttribute("role","tab");b.setAttribute("aria-selected",i===0?"true":"false");b.onclick=()=>{pages.forEach((p,j)=>p.hidden=j!==i);[...bar.children].forEach((x,j)=>x.setAttribute("aria-selected",j===i?"true":"false"));};bar.appendChild(b);
+ });
+ root.prepend(...pages);root.prepend(bar);
 }
 function choosePlayer(name){const a=(name||document.getElementById("playerSelect")?.value||"").trim();if(!a)return;const n=a.endsWith("県")||a.endsWith("府")||a.endsWith("都")?a:a+"県",s=states.find(x=>x.id===a||x.name===n||x.originalName===n);if(!s){alert("都道府県を選択してください。");return;}playerFactionId=s.id;selected=states.indexOf(s);selectedRegion=0;s.relation="neutral";if(!aiScenario.started){aiConsolidate();aiDiplomacy();}document.getElementById("playerSelect").value=s.id;document.getElementById("startBtn").textContent="プレイ中："+s.name;saveGame();renderList();renderDetail();if(geoLayer)geoLayer.setStyle(styleFeature);refreshDivisions();fitTo(s.originalName);}
 let regionData=null;
@@ -1649,7 +1675,23 @@ function initMap(data){
  regionData=data;for(const s of states){const features=data.features.filter(f=>f.properties.prefecture===s.originalName);s.regions=s.regions.map((r,i)=>({...r,label:r.label||features.find(f=>f.properties.region_index===i)?.properties.region_name||r.label}));}
  geoLayer=L.geoJSON(data,{style:styleFeature,onEachFeature:(f,l)=>{const p=f.properties,r=regionFor(p.prefecture,p.region_index);l.bindTooltip(p.prefecture+"｜"+(r?.label||p.region_name),{sticky:true});l.on("click",()=>{selectPref(p.prefecture,false);selectRegion(p.region_index,false);});}}).addTo(map);map.fitBounds(geoLayer.getBounds());addMapLabels();refreshDivisions();renderDetail();document.querySelector(".map-note").textContent="自国の師団のみ旗アイコンで表示。";}
 renderList();renderDetail();
-document.querySelectorAll(".panel h2").forEach(h=>{const b=document.createElement("button");b.type="button";b.textContent="−";b.setAttribute("aria-label","パネルを閉じる");h.appendChild(b);b.onclick=e=>{e.stopPropagation();const p=h.closest(".panel");p.classList.toggle("collapsed");b.textContent=p.classList.contains("collapsed")?"+":"−";b.setAttribute("aria-label",p.classList.contains("collapsed")?"パネルを開く":"パネルを閉じる");setTimeout(()=>map.invalidateSize(true),100);};});
+function attachPanelControls(panel,title){
+ const head=panel.querySelector("h2")||panel.querySelector(".gm-head");if(!head)return;
+ const tools=document.createElement("span");tools.className="panel-tools";
+ const collapse=document.createElement("button");collapse.type="button";collapse.textContent="−";collapse.title="折りたたむ";
+ collapse.onclick=()=>{panel.classList.toggle("collapsed");collapse.textContent=panel.classList.contains("collapsed")?"+":"−";setTimeout(()=>{if(window.map)map.invalidateSize(true);},120);};
+ const full=document.createElement("button");full.type="button";full.textContent="□";full.title="全画面";
+ full.onclick=()=>{panel.classList.toggle("fullscreen-panel");full.textContent=panel.classList.contains("fullscreen-panel")?"▣":"□";setTimeout(()=>{if(window.map)map.invalidateSize(true);},120);};
+ const hide=document.createElement("button");hide.type="button";hide.textContent="×";hide.title="非表示";
+ hide.onclick=()=>{panel.classList.add("panel-hidden");let restore=document.getElementById("restore-"+panel.id);if(!restore){restore=document.createElement("button");restore.id="restore-"+panel.id;restore.className="panel-restore";restore.textContent=title+"を表示";restore.style.cssText="position:fixed;z-index:1800;left:8px;bottom:8px;padding:9px 12px;border-radius:9px;background:#80501f;color:white";restore.onclick=()=>{panel.classList.remove("panel-hidden");restore.remove();setTimeout(()=>{if(window.map)map.invalidateSize(true);},120);};document.body.appendChild(restore);}};
+ tools.append(collapse,full,hide);head.appendChild(tools);
+ const size=document.createElement("div");size.className="panel-size-control";size.innerHTML='<span>サイズ</span><input type="range" min="180" max="850" value="'+(panel.id==="leftPanel"?300:340)+'" aria-label="'+title+'のサイズ">';
+ size.querySelector("input").oninput=e=>{if(panel.id==="gmPanel"){panel.style.width=e.target.value+"px";}else{panel.style.width=e.target.value+"px";}setTimeout(()=>{if(window.map)map.invalidateSize(true);},80);};
+ panel.appendChild(size);
+}
+document.querySelectorAll(".panel").forEach(p=>attachPanelControls(p,p.id==="leftPanel"?"勢力一覧":"設定"));
+attachPanelControls(document.getElementById("gmPanel"),"GM");
+
 const mapTools=document.createElement("div");mapTools.className="map-tools";mapTools.innerHTML='<button type="button" id="mapFullscreen">全画面</button><label>地図サイズ <input id="mapSize" type="range" min="50" max="100" value="78"></label>';document.getElementById("mapwrap").appendChild(mapTools);
 document.getElementById("mapSize").oninput=e=>{document.documentElement.style.setProperty("--workspace-height",e.target.value+"dvh");setTimeout(()=>map.invalidateSize(true),100);};
 document.getElementById("mapFullscreen").onclick=()=>{const w=document.getElementById("mapwrap");w.classList.toggle("map-fullscreen");document.getElementById("mapFullscreen").textContent=w.classList.contains("map-fullscreen")?"全画面を終了":"全画面";setTimeout(()=>map.invalidateSize(true),150);};
